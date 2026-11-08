@@ -9,12 +9,10 @@
   "common.continue": "Continue",
   "common.next": "Next",
   "common.words": "words",
-
   "tab.today": "Today",
   "tab.weeks": "Weeks",
   "tab.cards": "Cards",
   "tab.settings": "Settings",
-
   "onb.s1.title": "What is your primary language?",
   "onb.s1.sub": "The app and the explanations will be shown in this language.",
   "onb.s2.title": "Which language do you want to learn?",
@@ -29,7 +27,6 @@
   "onb.agree": "By continuing you agree to the Terms of Use and the Privacy Policy.",
   "onb.failedTitle": "Download failed",
   "onb.failedBody": "The language pack could not be downloaded. Check your internet connection and try again.",
-
   "pick.loading": "Loading available languages…",
   "pick.errorTitle": "Couldn't load the language list",
   "pick.errorBody": "Check your internet connection and try again.",
@@ -37,7 +34,6 @@
   "pick.noneBody": "New languages are added regularly. Please check back soon.",
   "pick.meta": "{count} words · {levels} · {size} download",
   "pick.fallbackNote": "Explanations will be in {lang} for now. Your language is coming.",
-
   "home.welcome": "Welcome",
   "home.learning": "Learning {lang}",
   "home.today": "Today",
@@ -68,13 +64,11 @@
   "home.premiumSub": "Remove ads. One-time purchase.",
   "home.premiumBadge": "PREMIUM",
   "days.letters": "M,T,W,T,F,S,S",
-
   "lvl.title": "Level progress",
   "lvl.words": "{done} / {total} words",
   "lvl.finished": "{level} complete",
   "lvl.allDone": "All available levels complete",
   "lvl.next": "Next level: {level}",
-
   "weeks.title": "My weeks",
   "weeks.sub": "Every finished day adds its words to a week. Open a week to review it or play it any time.",
   "weeks.playAllTitle": "Play everything",
@@ -85,19 +79,16 @@
   "weeks.weekN": "Week {n} · {year}",
   "weeks.playCards": "Play flashcards",
   "weeks.wordsCount": "{n} words",
-
   "learn.next": "Next word",
   "learn.finish": "Finish",
   "learn.great": "Great job!",
   "learn.added": "{n} new words were added to this week's collection.",
   "learn.playNow": "Play flashcards now",
   "learn.home": "Back to home",
-
   "card.yourLanguage": "YOUR LANGUAGE",
   "card.examples": "Examples",
   "card.pronounce": "Pronounce {word}",
   "card.listen": "Listen to sentence",
-
   "play.nothingTitle": "Nothing to play yet",
   "play.nothingBody": "Finish your daily words first.",
   "play.which": "WHICH {lang} WORD MEANS…",
@@ -109,7 +100,6 @@
   "play.seeResult": "See result",
   "play.allLearned": "All learned words",
   "play.myCards": "My cards",
-
   "set.title": "Settings",
   "set.languages": "Languages",
   "set.speak": "I speak: {lang}",
@@ -143,7 +133,6 @@
   "set.version": "Version {v}",
   "set.notifOffTitle": "Notifications are off",
   "set.notifOffBody": "Allow notifications for this app in your phone settings to get daily reminders.",
-
   "prem.title": "Premium",
   "prem.sub": "Learn without interruptions.",
   "prem.f1": "No ads - ever",
@@ -167,14 +156,12 @@
   "prem.nothingBody": "We could not find a previous Premium purchase for this store account.",
   "prem.restoreFailedTitle": "Restore failed",
   "prem.restoreFailedBody": "Please check your connection and try again.",
-
   "lang.knownTitle": "My primary language",
   "lang.nextChoose": "Next: choose a language to learn",
   "lang.learnTitle": "Language to learn",
   "lang.learnSub": "Your progress in each language is kept. Your primary language is not listed.",
   "lang.download": "Download & switch",
   "lang.failedBody": "The language pack could not be downloaded. Nothing was changed. Check your connection and try again.",
-
   "vid.title": "Watch with subtitles",
   "vid.intro": "Play a video from your phone and tap any word in the subtitles to see its explanation and example sentences.",
   "vid.choose": "Choose a video",
@@ -219,14 +206,12 @@
   "vid.switchFailedTitle": "Could not switch subtitles",
   "vid.switchFailedBody": "Use the player controls to choose a subtitle track.",
   "vid.dismiss": "Dismiss",
-
   "sub.emptyTitle": "No subtitle lines found",
   "sub.emptyBody": "The file was read, but it contains no subtitle lines.",
   "sub.unsupportedTitle": "Subtitle format not supported",
   "sub.unsupportedBody": "Supported text formats: {formats}.\n\nPicture-based subtitles (VobSub, Blu-ray .sup) cannot be read because they are images, not text. Download an .srt version instead.",
   "sub.readFailedTitle": "Could not read the file",
   "sub.readFailedBody": "Please choose a text subtitle file.",
-
   "cards.title": "My cards",
   "cards.sub": "Make your own cards: a word, its meaning, an example and a picture.",
   "cards.search": "Search cards",
@@ -253,13 +238,35 @@
   "cards.deleteTitle": "Delete this card?",
   "cards.deleteBody": "This cannot be undone.",
   "cards.saveFailed": "Could not save the card.",
-
   "remind.title": "Time to learn 📚",
   "remind.body": "Your {n} new {lang} words are waiting for you.",
   "remind.bodyNoLang": "Your {n} new words are waiting for you.",
-
   "tts.missingTitle": "Voice not installed",
   "tts.missingAndroid": "Your phone has no {lang} voice, so words are read with an English accent.\n\nInstall it: Settings → System → Languages & input → Text-to-speech output → (gear next to Google) → Install voice data → choose the language.",
   "tts.missingIos": "Your iPhone has no {lang} voice, so words are read with an English accent.\n\nInstall it: Settings → Accessibility → Spoken Content → Voices → choose the language and download a voice.",
-  "tts.openSettings": "Open settings"
+  "tts.openSettings": "Open settings",
+  "nudge.section": "Focus",
+  "nudge.toggle": "Warn me when I scroll too long",
+  "nudge.toggleHint": "Get a nudge to learn a few words when you have been in social or video apps for too long.",
+  "nudge.after": "Warn me after",
+  "nudge.minutes": "{n} min",
+  "nudge.apps": "Apps to watch ({n})",
+  "nudge.test": "Send a test nudge",
+  "nudge.accessTitle": "Allow usage access",
+  "nudge.accessBody": "To notice when you have been in an app for a long time, NoRot needs “Usage access”. On the next screen tap NoRot and switch it on. Only the name of the open app is checked, on your phone. Nothing is saved or sent.",
+  "nudge.openSettings": "Open settings",
+  "nudge.accessOn": "Usage access is on",
+  "nudge.accessOff": "Usage access is off",
+  "nudge.notifTitle": "Time for a break ✋",
+  "nudge.notifBody": "You have spent {minutes} minutes in {app}. Learn a few words instead?",
+  "nudge.watchTitle": "Watching your scroll time",
+  "nudge.watchBody": "Tap to open the app. You can turn this off in Settings.",
+  "nudge.channel": "Break nudges",
+  "nudge.watchChannel": "Background check",
+  "nudge.pickTitle": "Apps to watch",
+  "nudge.pickHint": "Choose the apps you want to be warned about.",
+  "nudge.suggested": "Suggested",
+  "nudge.allApps": "All apps",
+  "nudge.search": "Search apps",
+  "nudge.batteryHint": "If the nudges stop after a while, set battery use for this app to “Unrestricted” in your phone settings."
 }

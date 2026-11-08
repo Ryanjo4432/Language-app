@@ -9,12 +9,10 @@
   "common.continue": "Continuar",
   "common.next": "Próximo",
   "common.words": "palavras",
-
   "tab.today": "Hoje",
   "tab.weeks": "Semanas",
   "tab.cards": "Cartões",
   "tab.settings": "Ajustes",
-
   "onb.s1.title": "Qual é o seu idioma principal?",
   "onb.s1.sub": "O app e as explicações serão exibidos neste idioma.",
   "onb.s2.title": "Qual idioma você quer aprender?",
@@ -29,7 +27,6 @@
   "onb.agree": "Ao continuar, você concorda com os Termos de Uso e a Política de Privacidade.",
   "onb.failedTitle": "Falha no download",
   "onb.failedBody": "Não foi possível baixar o pacote de idioma. Verifique sua conexão com a internet e tente novamente.",
-
   "pick.loading": "Carregando idiomas disponíveis…",
   "pick.errorTitle": "Não foi possível carregar a lista de idiomas",
   "pick.errorBody": "Verifique sua conexão com a internet e tente novamente.",
@@ -37,7 +34,6 @@
   "pick.noneBody": "Novos idiomas são adicionados regularmente. Volte em breve.",
   "pick.meta": "{count} palavras · {levels} · {size} para baixar",
   "pick.fallbackNote": "Por enquanto, as explicações serão em {lang}. Seu idioma está chegando.",
-
   "home.welcome": "Bem-vindo",
   "home.learning": "Aprendendo {lang}",
   "home.today": "Hoje",
@@ -68,13 +64,11 @@
   "home.premiumSub": "Remova os anúncios. Compra única.",
   "home.premiumBadge": "PREMIUM",
   "days.letters": "S,T,Q,Q,S,S,D",
-
   "lvl.title": "Progresso do nível",
   "lvl.words": "{done} / {total} palavras",
   "lvl.finished": "{level} concluído",
   "lvl.allDone": "Todos os níveis disponíveis concluídos",
   "lvl.next": "Próximo nível: {level}",
-
   "weeks.title": "Minhas semanas",
   "weeks.sub": "Cada dia concluído adiciona suas palavras a uma semana. Abra uma semana para revisar ou jogar quando quiser.",
   "weeks.playAllTitle": "Jogar tudo",
@@ -85,19 +79,16 @@
   "weeks.weekN": "Semana {n} · {year}",
   "weeks.playCards": "Jogar com cartões",
   "weeks.wordsCount": "{n} palavras",
-
   "learn.next": "Próxima palavra",
   "learn.finish": "Concluir",
   "learn.great": "Ótimo trabalho!",
   "learn.added": "{n} palavras novas foram adicionadas à coleção desta semana.",
   "learn.playNow": "Jogar com cartões agora",
   "learn.home": "Voltar ao início",
-
   "card.yourLanguage": "SEU IDIOMA",
   "card.examples": "Exemplos",
   "card.pronounce": "Pronunciar {word}",
   "card.listen": "Ouvir a frase",
-
   "play.nothingTitle": "Nada para jogar ainda",
   "play.nothingBody": "Conclua primeiro suas palavras diárias.",
   "play.which": "QUAL PALAVRA EM {lang} SIGNIFICA…",
@@ -109,7 +100,6 @@
   "play.seeResult": "Ver resultado",
   "play.allLearned": "Todas as palavras aprendidas",
   "play.myCards": "Meus cartões",
-
   "set.title": "Ajustes",
   "set.languages": "Idiomas",
   "set.speak": "Eu falo: {lang}",
@@ -143,7 +133,6 @@
   "set.version": "Versão {v}",
   "set.notifOffTitle": "As notificações estão desativadas",
   "set.notifOffBody": "Permita as notificações deste app nos ajustes do telefone para receber lembretes diários.",
-
   "prem.title": "Premium",
   "prem.sub": "Aprenda sem interrupções.",
   "prem.f1": "Sem anúncios, nunca",
@@ -167,14 +156,12 @@
   "prem.nothingBody": "Não encontramos uma compra Premium anterior para esta conta da loja.",
   "prem.restoreFailedTitle": "Falha ao restaurar",
   "prem.restoreFailedBody": "Verifique sua conexão e tente novamente.",
-
   "lang.knownTitle": "Meu idioma principal",
   "lang.nextChoose": "Próximo: escolher um idioma para aprender",
   "lang.learnTitle": "Idioma para aprender",
   "lang.learnSub": "Seu progresso em cada idioma é mantido. Seu idioma principal não aparece.",
   "lang.download": "Baixar e trocar",
   "lang.failedBody": "Não foi possível baixar o pacote de idioma. Nada foi alterado. Verifique sua conexão e tente novamente.",
-
   "vid.title": "Assistir com legendas",
   "vid.intro": "Reproduza um vídeo do seu telefone e toque em qualquer palavra das legendas para ver a explicação e frases de exemplo.",
   "vid.choose": "Escolha um vídeo",
@@ -219,14 +206,12 @@
   "vid.switchFailedTitle": "Não foi possível trocar as legendas",
   "vid.switchFailedBody": "Use os controles do player para escolher uma faixa de legendas.",
   "vid.dismiss": "Dispensar",
-
   "sub.emptyTitle": "Nenhuma linha de legenda encontrada",
   "sub.emptyBody": "O arquivo foi lido, mas não contém linhas de legenda.",
   "sub.unsupportedTitle": "Formato de legenda não suportado",
   "sub.unsupportedBody": "Formatos de texto suportados: {formats}.\n\nLegendas em imagem (VobSub, Blu-ray .sup) não podem ser lidas porque são imagens, não texto. Baixe uma versão .srt.",
   "sub.readFailedTitle": "Não foi possível ler o arquivo",
   "sub.readFailedBody": "Escolha um arquivo de legendas em texto.",
-
   "cards.title": "Meus cartões",
   "cards.sub": "Crie seus próprios cartões: uma palavra, seu significado, um exemplo e uma imagem.",
   "cards.search": "Buscar cartões",
@@ -253,13 +238,35 @@
   "cards.deleteTitle": "Excluir este cartão?",
   "cards.deleteBody": "Não é possível desfazer.",
   "cards.saveFailed": "Não foi possível salvar o cartão.",
-
   "remind.title": "Hora de aprender 📚",
   "remind.body": "Suas {n} palavras novas de {lang} estão esperando.",
   "remind.bodyNoLang": "Suas {n} palavras novas estão esperando.",
-
   "tts.missingTitle": "Voz não instalada",
   "tts.missingAndroid": "Seu telefone não tem voz de {lang}, então as palavras são lidas com sotaque inglês.\n\nInstale: Ajustes → Sistema → Idiomas e entrada → Saída de conversão de texto em voz → (engrenagem ao lado do Google) → Instalar dados de voz → escolha o idioma.",
   "tts.missingIos": "Seu iPhone não tem voz de {lang}, então as palavras são lidas com sotaque inglês.\n\nInstale: Ajustes → Acessibilidade → Conteúdo Falado → Vozes → escolha o idioma e baixe uma voz.",
-  "tts.openSettings": "Abrir ajustes"
+  "tts.openSettings": "Abrir ajustes",
+  "nudge.section": "Foco",
+  "nudge.toggle": "Avise-me quando eu rolar demais",
+  "nudge.toggleHint": "Receba um aviso para aprender algumas palavras quando passar tempo demais em redes sociais ou apps de vídeo.",
+  "nudge.after": "Avisar-me após",
+  "nudge.minutes": "{n} min",
+  "nudge.apps": "Apps a vigiar ({n})",
+  "nudge.test": "Enviar um aviso de teste",
+  "nudge.accessTitle": "Permitir acesso ao uso",
+  "nudge.accessBody": "Para perceber que você está há muito tempo em um app, o NoRot precisa do “Acesso ao uso”. Na próxima tela, toque em NoRot e ative. Só o nome do app aberto é verificado, no seu celular. Nada é salvo nem enviado.",
+  "nudge.openSettings": "Abrir configurações",
+  "nudge.accessOn": "O acesso ao uso está ativado",
+  "nudge.accessOff": "O acesso ao uso está desativado",
+  "nudge.notifTitle": "Hora de uma pausa ✋",
+  "nudge.notifBody": "Você passou {minutes} minutos em {app}. Que tal aprender algumas palavras?",
+  "nudge.watchTitle": "Monitorando seu tempo de rolagem",
+  "nudge.watchBody": "Toque para abrir o app. Você pode desativar isso em Ajustes.",
+  "nudge.channel": "Avisos de pausa",
+  "nudge.watchChannel": "Verificação em segundo plano",
+  "nudge.pickTitle": "Apps a vigiar",
+  "nudge.pickHint": "Escolha os apps sobre os quais quer ser avisado.",
+  "nudge.suggested": "Sugeridos",
+  "nudge.allApps": "Todos os apps",
+  "nudge.search": "Buscar apps",
+  "nudge.batteryHint": "Se os avisos pararem depois de um tempo, defina o uso de bateria deste app como “Sem restrições” nas configurações do celular."
 }

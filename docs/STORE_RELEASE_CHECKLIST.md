@@ -74,3 +74,13 @@ See `MONETIZATION_SETUP.md`. After the first real purchase in the sandbox, check
 - [ ] Monitor: crash reports (App Store Connect / Play Console vitals), backend logs, billing_events.
 - [ ] Answer reviews and support mail; keep Privacy Policy / Data Safety / App Privacy in sync whenever you add an SDK (analytics, login, etc.).
 - [ ] Back up the database and test a restore once.
+
+## 9. Focus nudges (Android "Usage access" + foreground service) - extra review items
+
+The Focus feature uses `PACKAGE_USAGE_STATS`, a foreground service of type `specialUse` and `RECEIVE_BOOT_COMPLETED`. Google Play looks closely at these - check the CURRENT policy text before submitting:
+- [ ] Play Console -> App content: answer the **sensitive permissions / foreground service** declarations. Describe the core feature: "warns the user, at their request, after the minutes they chose in the apps they chose". Say clearly that the foreground app name is processed on the device only and never stored or sent.
+- [ ] Foreground service type **special use**: Console asks for a description and usually a short **demo video** of the feature (Settings -> Focus -> switch on -> notification appears). The text is also in `mobile/modules/norot-usage/android/src/main/AndroidManifest.xml`.
+- [ ] The Privacy Policy (`/privacy`, already updated) and the Data safety form must match: the app name of the open app is not collected/shared.
+- [ ] The permission is asked with a clear explanation first (done in the app: "Allow usage access"), never silently.
+- [ ] The app does not request `QUERY_ALL_PACKAGES` (it uses a launcher `<queries>` entry instead) - keep it that way.
+- [ ] iOS: not available (Apple's Screen Time API needs a special entitlement and a different design). The section is hidden on iOS; do not mention it in the iOS listing.

@@ -1,12 +1,15 @@
-import React from 'react';
-import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, AppState, Pressable, ScrollView, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import * as Clipboard from 'expo-clipboard';
 import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
-import { Button, Card, Chip, Row, Screen, T, theme } from '../../components/ui';
+import { Button, Card, Chip, IconButton, Row, Screen, T, theme } from '../../components/ui';
 import { useApp } from '../../lib/app-context';
+import {
+  NUDGE_MINUTES, defaultWatchedPackages, ensureNotificationPermission, hasUsageAccess, nudgesSupported, openUsageAccessSettings, sendTestNudge,
+} from '../../lib/nudges';
 import { openPrivacyOptions } from '../../lib/ads';
 import { DAILY_GOALS, FALLBACK_UI_LANGUAGES, LEGAL, LEVELS } from '../../lib/config';
 
@@ -36,6 +39,57 @@ export default function Settings() {
   const router = useRouter();
   const { settings, updateSettings, user, isPremium, deleteAccount, learningName, learningNative, t } = useApp();
   const open = (url: string) => WebBrowser.openBrowserAsync(url);
+
+  // ---- focus nudges (Android): needs "Usage access" (system screen) + the notification permission
+  const [access, setAccess] = useState(hasUsageAccess());
+  const waitingForAccess = useRef(false);
+
+  const turnNudgesOn = useCallback(async () => {
+    if (!(await ensureNotificationPermission())) {
+      Alert.alert(t('set.notifOffTitle'), t('set.notifOffBody'));
+      return;
+    }
+    const chosen = settings.nudgePackages.length ? settings.nudgePackages : await defaultWatchedPackages();
+    await updateSettings({ nudgeOn: true, nudgePackages: chosen });
+  }, [settings.nudgePackages, updateSettings, t]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') return;
+      const ok = hasUsageAccess();
+      setAccess(ok);
+      if (ok && waitingForAccess.current) {
+        waitingForAccess.current = false; // the user came back from the system screen with access switched on
+        void turnNudgesOn();
+      }
+    });
+    return () => sub.remove();
+  }, [turnNudgesOn]);
+
+  const toggleNudges = async (on: boolean) => {
+    if (!on) {
+      await updateSettings({ nudgeOn: false });
+      return;
+    }
+    if (hasUsageAccess()) {
+      setAccess(true);
+      await turnNudgesOn();
+      return;
+    }
+    Alert.alert(t('nudge.accessTitle'), t('nudge.accessBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('nudge.openSettings'),
+        onPress: () => {
+          waitingForAccess.current = true;
+          openUsageAccessSettings();
+        },
+      },
+    ]);
+  };
+
+  const setMinutes = (m: number) =>
+    updateSettings({ nudgeMinutes: Math.min(NUDGE_MINUTES.max, Math.max(NUDGE_MINUTES.min, Math.round(m))) });
 
   const setReminder = async (p: Parameters<typeof updateSettings>[0]) => {
     const r = await updateSettings(p);
@@ -110,6 +164,52 @@ export default function Settings() {
             </Row>
           ) : null}
         </Section>
+
+        {nudgesSupported ? (
+          <Section title={t('nudge.section')}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T weight="600" style={{ flexShrink: 1, paddingRight: 12 }}>{t('nudge.toggle')}</T>
+              <Switch
+                value={settings.nudgeOn}
+                onValueChange={toggleNudges}
+                trackColor={{ false: theme.surface2, true: theme.tintBorder }}
+                thumbColor={settings.nudgeOn ? theme.primary : '#9a9187'}
+              />
+            </Row>
+            <T muted size={13} style={{ marginTop: 6 }}>{t('nudge.toggleHint')}</T>
+
+            {settings.nudgeOn ? (
+              <View style={{ marginTop: 14 }}>
+                <T weight="600">{t('nudge.after')}</T>
+                <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
+                  <IconButton label="-" onPress={() => setMinutes(settings.nudgeMinutes - NUDGE_MINUTES.step)}>
+                    <Ionicons name="remove" size={22} color={theme.text} />
+                  </IconButton>
+                  <T size={22} weight="800">{t('nudge.minutes', { n: settings.nudgeMinutes })}</T>
+                  <IconButton label="+" onPress={() => setMinutes(settings.nudgeMinutes + NUDGE_MINUTES.step)}>
+                    <Ionicons name="add" size={22} color={theme.text} />
+                  </IconButton>
+                </Row>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
+                  {NUDGE_MINUTES.presets.map((m) => (
+                    <Chip key={m} label={t('nudge.minutes', { n: m })} selected={settings.nudgeMinutes === m} onPress={() => setMinutes(m)} />
+                  ))}
+                </View>
+                <Link label={t('nudge.apps', { n: settings.nudgePackages.length })} onPress={() => router.push('/nudge-apps')} />
+                <Button title={t('nudge.test')} variant="secondary" small onPress={() => void sendTestNudge(settings.nudgePackages)} />
+                <T muted size={12} style={{ marginTop: 10 }}>{t('nudge.batteryHint')}</T>
+              </View>
+            ) : null}
+
+            <Row style={{ marginTop: 14, justifyContent: 'space-between' }}>
+              <Row style={{ flexShrink: 1 }}>
+                <Ionicons name={access ? 'checkmark-circle' : 'alert-circle'} size={18} color={access ? theme.primary : theme.muted} />
+                <T muted size={13} style={{ marginLeft: 6, flexShrink: 1 }}>{access ? t('nudge.accessOn') : t('nudge.accessOff')}</T>
+              </Row>
+              {!access ? <Button title={t('nudge.openSettings')} variant="ghost" small onPress={openUsageAccessSettings} /> : null}
+            </Row>
+          </Section>
+        ) : null}
 
         <Section title={t('set.premium')}>
           {isPremium ? <T weight="700">⭐ {t('set.premiumActive')}</T> : <Button title={t('set.removeAds')} onPress={() => router.push('/premium')} />}

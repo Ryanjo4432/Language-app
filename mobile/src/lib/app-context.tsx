@@ -9,6 +9,7 @@ import { kvGet, kvSet, wipeLocalData } from './db';
 import { wipeCardImages } from './cards';
 import { Key, setStrings, translate } from './i18n';
 import { restoreProgressIfEmpty, syncLearned } from './learning';
+import { NUDGE_MINUTES, applyNudges, hasUsageAccess, nudgesSupported } from './nudges';
 import { initPurchases } from './purchases';
 import { disableDailyReminder, enableDailyReminder } from './reminders';
 import { setSpeechLanguage } from './speech';
@@ -23,6 +24,10 @@ export interface Settings {
   onboarded: boolean;
   reminderOn: boolean;
   reminderHour: number;
+  /** Android: warn me after `nudgeMinutes` in the apps listed in `nudgePackages` */
+  nudgeOn: boolean;
+  nudgeMinutes: number;
+  nudgePackages: string[];
 }
 
 type ContentState = 'loading' | 'ready' | 'error';
@@ -64,6 +69,9 @@ const defaults = (): Settings => ({
   onboarded: false,
   reminderOn: false,
   reminderHour: 19,
+  nudgeOn: false,
+  nudgeMinutes: NUDGE_MINUTES.default,
+  nudgePackages: [],
 });
 
 const AppContext = createContext<Ctx>(null as unknown as Ctx);
@@ -121,6 +129,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (p.onboarded !== undefined) writes.push(kvSet('onboarded', next.onboarded ? '1' : '0'));
     if (p.reminderOn !== undefined) writes.push(kvSet('reminder_on', next.reminderOn ? '1' : '0'));
     if (p.reminderHour !== undefined) writes.push(kvSet('reminder_hour', String(next.reminderHour)));
+    if (p.nudgeOn !== undefined) writes.push(kvSet('nudge_on', next.nudgeOn ? '1' : '0'));
+    if (p.nudgeMinutes !== undefined) writes.push(kvSet('nudge_minutes', String(next.nudgeMinutes)));
+    if (p.nudgePackages !== undefined) writes.push(kvSet('nudge_packages', JSON.stringify(next.nudgePackages)));
     await Promise.all(writes);
   }, []);
 
@@ -154,10 +165,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       const d = defaults();
-      const [ui, learn, level, goal, onb, rem, remH, prem, installed] = await Promise.all([
+      const [ui, learn, level, goal, onb, rem, remH, prem, installed, nOn, nMin, nPkgs] = await Promise.all([
         kvGet('ui_lang'), kvGet('learning_lang'), kvGet('start_level'), kvGet('daily_goal'), kvGet('onboarded'),
         kvGet('reminder_on'), kvGet('reminder_hour'), kvGet('is_premium'), getInstalledPack(),
+        kvGet('nudge_on'), kvGet('nudge_minutes'), kvGet('nudge_packages'),
       ]);
+      let nudgePackages: string[] = [];
+      try {
+        const parsed = nPkgs ? JSON.parse(nPkgs) : [];
+        if (Array.isArray(parsed)) nudgePackages = parsed.filter((x): x is string => typeof x === 'string');
+      } catch {
+        /* broken value: start with an empty list */
+      }
       const s: Settings = {
         uiLang: ui ?? d.uiLang,
         learningLang: learn,
@@ -166,6 +185,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         onboarded: onb === '1' && !!learn, // onboarding includes choosing the language to learn
         reminderOn: rem === '1',
         reminderHour: remH ? Number(remH) : d.reminderHour,
+        nudgeOn: nOn === '1',
+        nudgeMinutes: nMin ? Number(nMin) : d.nudgeMinutes,
+        nudgePackages,
       };
       setSettings(s);
       settingsRef.current = s;
@@ -212,6 +234,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const t = setTimeout(() => void startAds(), 1500);
     return () => clearTimeout(t);
   }, [settings.onboarded, isPremium, user?.id]);
+
+  // ---- focus nudges (Android): keep the background check in step with the settings and the interface language.
+  // If the user took "Usage access" away in the system settings, the switch turns itself off.
+  useEffect(() => {
+    if (!ready || !nudgesSupported) return;
+    if (settings.nudgeOn && !hasUsageAccess()) {
+      void persist({ nudgeOn: false });
+      return;
+    }
+    applyNudges({ on: settings.nudgeOn, minutes: settings.nudgeMinutes, packages: settings.nudgePackages });
+  }, [ready, settings.nudgeOn, settings.nudgeMinutes, settings.nudgePackages, stringsVersion, persist]);
 
   const refreshUser = useCallback(async () => {
     lastRefresh.current = Date.now();

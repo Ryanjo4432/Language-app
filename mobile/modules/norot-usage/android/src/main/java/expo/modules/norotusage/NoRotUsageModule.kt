@@ -1,0 +1,116 @@
+package expo.modules.norotusage
+
+import android.app.AppOpsManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Process
+import android.provider.Settings
+import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.records.Field
+import expo.modules.kotlin.records.Record
+
+class WatchOptions : Record {
+  @Field val packages: List<String> = emptyList()
+  @Field val thresholdMinutes: Int = 15
+  @Field val title: String = ""
+  @Field val body: String = ""
+  @Field val channelName: String = ""
+  @Field val serviceTitle: String = ""
+  @Field val serviceBody: String = ""
+  @Field val serviceChannelName: String = ""
+}
+
+class NoRotUsageModule : Module() {
+  private val context: Context
+    get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+  override fun definition() = ModuleDefinition {
+    Name("NoRotUsage")
+
+    /** Is "Usage access" switched on for this app in the system settings? */
+    Function("hasUsageAccess") { hasUsageAccess() }
+
+    /** Opens the system "Usage access" list (the user taps NoRot and switches it on). */
+    Function("openUsageAccessSettings") {
+      val ctx = context
+      val withApp = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        .setData(Uri.parse("package:${ctx.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try {
+        ctx.startActivity(withApp)
+      } catch (e: Exception) {
+        ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      }
+    }
+
+    /** Apps that have a launcher icon, A-Z (for "apps to watch"). */
+    AsyncFunction("getLaunchableApps") {
+      val ctx = context
+      val pm = ctx.packageManager
+      val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+      val found = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        pm.queryIntentActivities(query, PackageManager.ResolveInfoFlags.of(0))
+      } else {
+        @Suppress("DEPRECATION")
+        pm.queryIntentActivities(query, 0)
+      }
+      found
+        .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+        .filter { it.first != ctx.packageName }
+        .distinctBy { it.first }
+        .sortedBy { it.second.lowercase() }
+        .map { mapOf("packageName" to it.first, "label" to it.second) }
+    }
+
+    /** Saves the settings and starts (or updates) the background check. */
+    Function("startWatching") { o: WatchOptions ->
+      val ctx = context
+      Prefs.write(
+        ctx,
+        WatchConfig(
+          enabled = true,
+          packages = o.packages.toSet(),
+          thresholdMinutes = o.thresholdMinutes.coerceIn(1, 600),
+          title = o.title,
+          body = o.body,
+          channelName = o.channelName,
+          serviceTitle = o.serviceTitle,
+          serviceBody = o.serviceBody,
+          serviceChannelName = o.serviceChannelName,
+        ),
+      )
+      WatchService.start(ctx)
+    }
+
+    Function("stopWatching") {
+      val ctx = context
+      Prefs.setEnabled(ctx, false)
+      WatchService.stop(ctx)
+    }
+
+    Function("isWatching") { Prefs.read(context).enabled }
+
+    /** Shows the break notification right now so the user can see what it looks like. */
+    Function("showTestNudge") { appName: String ->
+      val ctx = context
+      Notifier.postNudge(ctx, Prefs.read(ctx), appName)
+    }
+  }
+
+  private fun hasUsageAccess(): Boolean {
+    val ctx = context
+    val ops = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+    val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+    } else {
+      @Suppress("DEPRECATION")
+      ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+    }
+    return mode == AppOpsManager.MODE_ALLOWED
+  }
+}

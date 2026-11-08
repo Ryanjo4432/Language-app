@@ -9,12 +9,10 @@
   "common.continue": "Devam",
   "common.next": "İleri",
   "common.words": "kelime",
-
   "tab.today": "Bugün",
   "tab.weeks": "Haftalar",
   "tab.cards": "Kartlar",
   "tab.settings": "Ayarlar",
-
   "onb.s1.title": "Ana diliniz nedir?",
   "onb.s1.sub": "Uygulama ve açıklamalar bu dilde gösterilecek.",
   "onb.s2.title": "Hangi dili öğrenmek istiyorsunuz?",
@@ -29,7 +27,6 @@
   "onb.agree": "Devam ederek Kullanım Koşulları'nı ve Gizlilik Politikası'nı kabul etmiş olursunuz.",
   "onb.failedTitle": "İndirme başarısız",
   "onb.failedBody": "Dil paketi indirilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.",
-
   "pick.loading": "Mevcut diller yükleniyor…",
   "pick.errorTitle": "Dil listesi yüklenemedi",
   "pick.errorBody": "İnternet bağlantınızı kontrol edip tekrar deneyin.",
@@ -37,7 +34,6 @@
   "pick.noneBody": "Yeni diller düzenli olarak ekleniyor. Lütfen yakında tekrar bakın.",
   "pick.meta": "{count} kelime · {levels} · {size} indirme",
   "pick.fallbackNote": "Şimdilik açıklamalar {lang} dilinde olacak. Diliniz yakında geliyor.",
-
   "home.welcome": "Hoş geldiniz",
   "home.learning": "Öğrenilen dil: {lang}",
   "home.today": "Bugün",
@@ -68,13 +64,11 @@
   "home.premiumSub": "Reklamları kaldırın. Tek seferlik satın alma.",
   "home.premiumBadge": "PREMIUM",
   "days.letters": "P,S,Ç,P,C,C,P",
-
   "lvl.title": "Seviye ilerlemesi",
   "lvl.words": "{done} / {total} kelime",
   "lvl.finished": "{level} tamamlandı",
   "lvl.allDone": "Mevcut tüm seviyeler tamamlandı",
   "lvl.next": "Sonraki seviye: {level}",
-
   "weeks.title": "Haftalarım",
   "weeks.sub": "Tamamlanan her gün kelimelerini bir haftaya ekler. Bir haftayı açıp istediğiniz zaman tekrar edebilir veya oynayabilirsiniz.",
   "weeks.playAllTitle": "Hepsini oyna",
@@ -85,19 +79,16 @@
   "weeks.weekN": "{n}. hafta · {year}",
   "weeks.playCards": "Kartları oyna",
   "weeks.wordsCount": "{n} kelime",
-
   "learn.next": "Sonraki kelime",
   "learn.finish": "Bitir",
   "learn.great": "Harika iş!",
   "learn.added": "{n} yeni kelime bu haftanın koleksiyonuna eklendi.",
   "learn.playNow": "Kartları şimdi oyna",
   "learn.home": "Ana sayfaya dön",
-
   "card.yourLanguage": "SİZİN DİLİNİZ",
   "card.examples": "Örnekler",
   "card.pronounce": "{word} kelimesini seslendir",
   "card.listen": "Cümleyi dinle",
-
   "play.nothingTitle": "Henüz oynanacak bir şey yok",
   "play.nothingBody": "Önce günlük kelimelerinizi bitirin.",
   "play.which": "HANGİ {lang} KELİMESİNİN ANLAMI…",
@@ -109,7 +100,6 @@
   "play.seeResult": "Sonucu gör",
   "play.allLearned": "Öğrenilen tüm kelimeler",
   "play.myCards": "Kartlarım",
-
   "set.title": "Ayarlar",
   "set.languages": "Diller",
   "set.speak": "Konuştuğum dil: {lang}",
@@ -143,7 +133,6 @@
   "set.version": "Sürüm {v}",
   "set.notifOffTitle": "Bildirimler kapalı",
   "set.notifOffBody": "Günlük hatırlatıcılar için telefon ayarlarından bu uygulamanın bildirimlerine izin verin.",
-
   "prem.title": "Premium",
   "prem.sub": "Kesintisiz öğrenin.",
   "prem.f1": "Hiç reklam yok",
@@ -167,14 +156,12 @@
   "prem.nothingBody": "Bu mağaza hesabı için önceki bir Premium satın alımı bulamadık.",
   "prem.restoreFailedTitle": "Geri yükleme başarısız",
   "prem.restoreFailedBody": "Lütfen bağlantınızı kontrol edip tekrar deneyin.",
-
   "lang.knownTitle": "Ana dilim",
   "lang.nextChoose": "İleri: öğrenilecek dili seçin",
   "lang.learnTitle": "Öğrenilecek dil",
   "lang.learnSub": "Her dildeki ilerlemeniz saklanır. Ana diliniz listede yok.",
   "lang.download": "İndir ve değiştir",
   "lang.failedBody": "Dil paketi indirilemedi. Hiçbir şey değişmedi. Bağlantınızı kontrol edip tekrar deneyin.",
-
   "vid.title": "Altyazıyla izle",
   "vid.intro": "Telefonunuzdaki bir videoyu oynatın ve açıklamasını ve örnek cümlelerini görmek için altyazıdaki herhangi bir kelimeye dokunun.",
   "vid.choose": "Bir video seçin",
@@ -219,14 +206,12 @@
   "vid.switchFailedTitle": "Altyazı değiştirilemedi",
   "vid.switchFailedBody": "Bir altyazı izi seçmek için oynatıcı denetimlerini kullanın.",
   "vid.dismiss": "Kapat",
-
   "sub.emptyTitle": "Altyazı satırı bulunamadı",
   "sub.emptyBody": "Dosya okundu ama altyazı satırı içermiyor.",
   "sub.unsupportedTitle": "Altyazı biçimi desteklenmiyor",
   "sub.unsupportedBody": "Desteklenen metin biçimleri: {formats}.\n\nResim tabanlı altyazılar (VobSub, Blu-ray .sup) metin değil resim olduğu için okunamaz. Bunun yerine .srt sürümünü indirin.",
   "sub.readFailedTitle": "Dosya okunamadı",
   "sub.readFailedBody": "Lütfen metin tabanlı bir altyazı dosyası seçin.",
-
   "cards.title": "Kartlarım",
   "cards.sub": "Kendi kartlarınızı oluşturun: bir kelime, anlamı, bir örnek ve bir resim.",
   "cards.search": "Kartlarda ara",
@@ -253,13 +238,35 @@
   "cards.deleteTitle": "Bu kart silinsin mi?",
   "cards.deleteBody": "Bu işlem geri alınamaz.",
   "cards.saveFailed": "Kart kaydedilemedi.",
-
   "remind.title": "Öğrenme zamanı 📚",
   "remind.body": "{n} yeni {lang} kelimeniz sizi bekliyor.",
   "remind.bodyNoLang": "{n} yeni kelimeniz sizi bekliyor.",
-
   "tts.missingTitle": "Ses yüklü değil",
   "tts.missingAndroid": "Telefonunuzda {lang} sesi yok, bu yüzden kelimeler İngilizce aksanla okunuyor.\n\nYüklemek için: Ayarlar → Sistem → Diller ve giriş → Metin okuma çıkışı → (Google yanındaki dişli) → Ses verilerini yükle → dili seçin.",
   "tts.missingIos": "iPhone'unuzda {lang} sesi yok, bu yüzden kelimeler İngilizce aksanla okunuyor.\n\nYüklemek için: Ayarlar → Erişilebilirlik → Okunan İçerik → Sesler → dili seçip bir ses indirin.",
-  "tts.openSettings": "Ayarları aç"
+  "tts.openSettings": "Ayarları aç",
+  "nudge.section": "Odak",
+  "nudge.toggle": "Çok uzun süre kaydırırsam beni uyar",
+  "nudge.toggleHint": "Sosyal medya veya video uygulamalarında çok fazla vakit geçirdiğinde birkaç kelime öğrenmen için hatırlatma al.",
+  "nudge.after": "Şundan sonra uyar",
+  "nudge.minutes": "{n} dk",
+  "nudge.apps": "İzlenecek uygulamalar ({n})",
+  "nudge.test": "Deneme bildirimi gönder",
+  "nudge.accessTitle": "Kullanım erişimine izin ver",
+  "nudge.accessBody": "Bir uygulamada uzun süredir olduğunu fark edebilmek için NoRot’un “Kullanım erişimi” iznine ihtiyacı var. Sonraki ekranda NoRot’a dokunup açın. Yalnızca açık olan uygulamanın adı, telefonunuzda kontrol edilir. Hiçbir şey kaydedilmez veya gönderilmez.",
+  "nudge.openSettings": "Ayarları aç",
+  "nudge.accessOn": "Kullanım erişimi açık",
+  "nudge.accessOff": "Kullanım erişimi kapalı",
+  "nudge.notifTitle": "Mola zamanı ✋",
+  "nudge.notifBody": "{app} uygulamasında {minutes} dakika geçirdin. Bunun yerine birkaç kelime öğrenmeye ne dersin?",
+  "nudge.watchTitle": "Kaydırma süren izleniyor",
+  "nudge.watchBody": "Uygulamayı açmak için dokun. Bunu Ayarlar’dan kapatabilirsin.",
+  "nudge.channel": "Mola bildirimleri",
+  "nudge.watchChannel": "Arka plan kontrolü",
+  "nudge.pickTitle": "İzlenecek uygulamalar",
+  "nudge.pickHint": "Hakkında uyarılmak istediğin uygulamaları seç.",
+  "nudge.suggested": "Önerilenler",
+  "nudge.allApps": "Tüm uygulamalar",
+  "nudge.search": "Uygulama ara",
+  "nudge.batteryHint": "Bildirimler bir süre sonra durursa, telefon ayarlarında bu uygulamanın pil kullanımını “Kısıtlama yok” yapın."
 }

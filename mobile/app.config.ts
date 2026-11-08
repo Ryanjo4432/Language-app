@@ -3,7 +3,7 @@ import type { ExpoConfig } from 'expo/config';
 // All values that you must change before publishing live in ONE place (env vars, see .env.example).
 const isProd = process.env.APP_ENV === 'production';
 const BUNDLE_ID = process.env.APP_BUNDLE_ID ?? 'com.yourcompany.lexi'; // <- change: used for iOS bundle id AND Android package
-const APP_NAME = process.env.APP_NAME ?? 'Lexi';
+const APP_NAME = process.env.APP_NAME ?? 'NoRot';
 
 // Google's public TEST AdMob app ids. Replace with YOUR AdMob app ids for production.
 const ADMOB_ANDROID_APP_ID = process.env.ADMOB_ANDROID_APP_ID ?? 'ca-app-pub-3940256099942544~3347511713';
@@ -14,11 +14,11 @@ const TRACKING_TEXT =
 
 const config: ExpoConfig = {
   name: APP_NAME,
-  slug: 'lexi',
+  slug: 'norot',
   version: '1.0.0',
   orientation: 'default', // the app locks itself to portrait; only the video player rotates (expo-screen-orientation)
   icon: './assets/icon.png',
-  scheme: 'lexi',
+  scheme: 'norot',
   userInterfaceStyle: 'dark', // the app has one dark design
   ios: {
     bundleIdentifier: BUNDLE_ID,
@@ -41,7 +41,7 @@ const config: ExpoConfig = {
     package: BUNDLE_ID,
     versionCode: 1,
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#E0680F',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -60,7 +60,7 @@ const config: ExpoConfig = {
     ['expo-screen-orientation', { initialOrientation: 'PORTRAIT' }],
     // pictures for the user's own cards: the system photo picker needs no permission; camera/microphone are not used
     ['expo-image-picker', { photosPermission: 'Choose a picture for your own cards.', cameraPermission: false, microphonePermission: false }],
-    ['expo-splash-screen', { backgroundColor: '#ffffff', image: './assets/splash-icon.png', imageWidth: 200 }],
+    ['expo-splash-screen', { backgroundColor: '#0E0C0A', image: './assets/splash-icon.png', imageWidth: 160 }],
     [
       'expo-build-properties',
       {
@@ -72,7 +72,7 @@ const config: ExpoConfig = {
         },
       },
     ],
-    ['expo-notifications', { color: '#2f6fed' }],
+    ['expo-notifications', { color: '#F59E0B' }],
     ['expo-tracking-transparency', { userTrackingPermission: TRACKING_TEXT }],
     [
       'react-native-google-mobile-ads',

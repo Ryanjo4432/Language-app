@@ -1,6 +1,6 @@
-# Lexi - language learning app (v1: German)
+# NoRot - language learning app (v1: German)
 
-Working title **Lexi** (change it in `mobile/app.config.ts` and `backend/.env`).
+Working title **NoRot** (change it in `mobile/app.config.ts` and `backend/.env`).
 
 ```
 Language apps/
@@ -22,6 +22,8 @@ Language apps/
 9. Free users get a full-screen **ad after every 10 new words**. A **one-time Premium purchase** removes ads.
 10. Offline-first: the pack is stored in SQLite on the phone, so lessons, weeks and games work without internet; progress is backed up to the server. On every start the app checks (one tiny request) whether the server has a newer pack and updates it silently.
 11. Store requirements built in: privacy policy / terms / account-deletion / support pages, in-app account deletion, restore purchases, ad consent (Google UMP) + iOS App Tracking Transparency, privacy manifest settings.
+
+12. **Focus nudges (Android)**: *Settings -> Focus*. The user switches on "Warn me when I scroll too long", grants Android's **Usage access** (system screen) and the notification permission, picks the apps to watch (social / video apps are suggested) and the minutes (5-180, set by the user). A small foreground service (native Expo module `mobile/modules/norot-usage`, Kotlin) checks which app is in front every 15 s; after the chosen minutes in the chosen apps it shows a "time for a break" notification. A 2-minute break away from those apps resets the count. Nothing is stored or sent. iOS cannot do this (it needs Apple's Screen Time / FamilyControls entitlement), so the section is hidden there.
 
 Language packs are served by `GET /v1/packs?known=<primary>` (list) and `GET /v1/packs/<language>?known=<primary>` (the single gzip file, with ETag). The backend builds each file once from the database and caches it in `backend/data/packs/` (`npm run packs:build` pre-builds them at deploy time). Adding a language = add its content, `npm run seed`, and it appears in the app's list automatically.
 
@@ -79,8 +81,8 @@ See `docs/STORE_RELEASE_CHECKLIST.md` (start there), `docs/MONETIZATION_SETUP.md
 ## Known limits of this v1
 
 * Only **30 German words** are included for now (enough to test 10 / 20 / 30 words per day; with fewer words left than the daily goal the app serves what is left). Add the rest of the vocabulary with the content guide.
-* UI strings are English only (the *explanations* follow the user's language). Localising the interface is a separate step.
-* Icons / splash are Expo placeholders - replace `mobile/assets/*`.
+* The interface is translated into 9 languages (served by the backend, see `backend/src/i18n`); the word *explanations* are English-only until translations are added to the word files. Arabic is not mirrored right-to-left yet.
+* The icon is a simple generated "N" mark (`mobile/assets/*`) - replace it with a designer's version before release.
 * Legal texts are well-structured **templates** that match what the app does; have a lawyer review them for your country and company before publishing.
 * Ads, purchases, consent forms and notifications were not run on a device here; the app was type-checked and bundled for Android and the backend is covered by automated tests.
 
@@ -91,7 +93,7 @@ cd mobile
 $env:ANDROID_CMAKE_VERSION = "4.1.2"          # the installed CMake version
 npx expo prebuild --platform android --no-install
 cd android
-.gradlew.bat assembleRelease "-PreactNativeArchitectures=arm64-v8a"
-adb install -r appuildoutputsapkeleaseapp-release.apk
+.\gradlew.bat assembleRelease "-PreactNativeArchitectures=arm64-v8a"
+adb install -r app\build\outputs\apk\release\app-release.apk
 ```
 With the phone on USB run `adb reverse tcp:3000 tcp:3000` and keep the backend running (the debug build talks to `localhost:3000`).

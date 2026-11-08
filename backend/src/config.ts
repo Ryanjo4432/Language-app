@@ -41,7 +41,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     revenueCatSecretKey: env.REVENUECAT_SECRET_KEY?.trim() || null,
     premiumEntitlement: env.PREMIUM_ENTITLEMENT ?? 'premium',
     packsDir: env.PACKS_DIR ?? './data/packs',
-    appName: env.APP_NAME ?? 'Lexi',
+    appName: env.APP_NAME ?? 'NoRot',
     companyName: env.COMPANY_NAME ?? 'Your Company Name',
     companyAddress: env.COMPANY_ADDRESS ?? 'Your address',
     contactEmail: env.CONTACT_EMAIL ?? 'support@example.com',

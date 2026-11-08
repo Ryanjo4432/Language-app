@@ -1,7 +1,7 @@
 # Store listing text (copy, adapt, translate)
 
 ## App name / subtitle
-* **Name (30 chars):** Lexi: Learn German Words
+* **Name (30 chars):** NoRot: Learn German Words
 * **iOS subtitle (30):** A1-C2 vocabulary every day
 * **Google short description (80):** Learn German words from A1 to C2 with daily lessons and flashcard games.
 
