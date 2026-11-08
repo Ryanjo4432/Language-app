@@ -28,6 +28,14 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
           word_id INTEGER NOT NULL,
           PRIMARY KEY (form, word_id)
         );
+        CREATE TABLE IF NOT EXISTS custom_cards (
+          id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+          word TEXT NOT NULL,
+          meaning TEXT NOT NULL,
+          example TEXT NOT NULL DEFAULT '',
+          image_uri TEXT,
+          created_at TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS learned (
           word_id INTEGER PRIMARY KEY NOT NULL,
           learned_at TEXT NOT NULL,
@@ -67,5 +75,5 @@ export async function kvDelete(key: string): Promise<void> {
 /** Wipes everything stored on the device (used by "Delete account"). */
 export async function wipeLocalData(): Promise<void> {
   const db = await getDb();
-  await db.execAsync('DELETE FROM kv; DELETE FROM learned; DELETE FROM session; DELETE FROM words; DELETE FROM word_forms;');
+  await db.execAsync('DELETE FROM kv; DELETE FROM learned; DELETE FROM session; DELETE FROM words; DELETE FROM word_forms; DELETE FROM custom_cards;');
 }

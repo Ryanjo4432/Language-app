@@ -1,3 +1,5 @@
+import { translate } from './i18n';
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Local calendar day, e.g. 2026-11-08 */
@@ -28,7 +30,7 @@ export function weekRange(key: string): { start: Date; end: Date } {
 
 export function weekTitle(key: string): string {
   const [y, w] = key.split('-W');
-  return `Week ${Number(w)} · ${y}`;
+  return translate('weeks.weekN', { n: Number(w), year: y! });
 }
 
 export function weekDates(key: string): string {

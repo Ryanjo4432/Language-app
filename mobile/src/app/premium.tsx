@@ -9,7 +9,7 @@ import { PremiumOffer, buyPremium, getPremiumOffer, purchasesConfigured, restore
 
 export default function Premium() {
   const router = useRouter();
-  const { isPremium, markPremium } = useApp();
+  const { isPremium, markPremium, t } = useApp();
   const [offer, setOffer] = useState<PremiumOffer | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -27,10 +27,10 @@ export default function Premium() {
     try {
       if (await buyPremium(offer)) {
         await markPremium();
-        Alert.alert('Thank you! 🎉', 'Premium is unlocked - no more ads.', [{ text: 'OK', onPress: () => router.back() }]);
+        Alert.alert(t('prem.thanksTitle'), t('prem.thanksBody'), [{ text: t('common.ok'), onPress: () => router.back() }]);
       }
     } catch {
-      Alert.alert('Purchase failed', 'The purchase could not be completed. You have not been charged. Please try again.');
+      Alert.alert(t('prem.failedTitle'), t('prem.failedBody'));
     } finally {
       setBusy(false);
     }
@@ -41,12 +41,12 @@ export default function Premium() {
     try {
       if (await restorePurchases()) {
         await markPremium();
-        Alert.alert('Restored', 'Premium has been restored on this device.', [{ text: 'OK', onPress: () => router.back() }]);
+        Alert.alert(t('prem.restoredTitle'), t('prem.restoredBody'), [{ text: t('common.ok'), onPress: () => router.back() }]);
       } else {
-        Alert.alert('Nothing to restore', 'We could not find a previous Premium purchase for this store account.');
+        Alert.alert(t('prem.nothingTitle'), t('prem.nothingBody'));
       }
     } catch {
-      Alert.alert('Restore failed', 'Please check your connection and try again.');
+      Alert.alert(t('prem.restoreFailedTitle'), t('prem.restoreFailedBody'));
     } finally {
       setBusy(false);
     }
@@ -56,11 +56,11 @@ export default function Premium() {
     <Screen edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={{ padding: 22 }}>
         <T size={52} style={{ textAlign: 'center', marginTop: 8 }}>⭐</T>
-        <T size={30} weight="800" style={{ textAlign: 'center', marginTop: 8 }}>Lexi Premium</T>
-        <T muted size={16} style={{ textAlign: 'center', marginTop: 6 }}>Learn without interruptions.</T>
+        <T size={30} weight="800" style={{ textAlign: 'center', marginTop: 8 }}>{t('prem.title')}</T>
+        <T muted size={16} style={{ textAlign: 'center', marginTop: 6 }}>{t('prem.sub')}</T>
 
         <Card style={{ marginTop: 24 }}>
-          {['No ads - ever', 'One-time purchase, no subscription', 'Works on all your devices with the same store account', 'Supports the development of new languages'].map((f) => (
+          {[t('prem.f1'), t('prem.f2'), t('prem.f3'), t('prem.f4')].map((f) => (
             <Row key={f} style={{ marginVertical: 6, alignItems: 'flex-start' }}>
               <T style={{ color: '#34D399', marginRight: 10 }} weight="800">✓</T>
               <T style={{ flex: 1 }}>{f}</T>
@@ -70,33 +70,33 @@ export default function Premium() {
 
         {isPremium ? (
           <Card style={{ marginTop: 20, alignItems: 'center' }}>
-            <T weight="700" size={18}>You're already Premium 🎉</T>
+            <T weight="700" size={18}>{t('prem.already')}</T>
           </Card>
         ) : (
           <View style={{ marginTop: 22 }}>
             {loading ? null : offer ? (
-              <Button title={`Unlock Premium · ${offer.price}`} onPress={buy} loading={busy} />
+              <Button title={t('prem.unlock', { price: offer.price })} onPress={buy} loading={busy} />
             ) : (
               <Card>
-                <T weight="700">Purchases are not available right now</T>
+                <T weight="700">{t('prem.unavailableTitle')}</T>
                 <T muted size={14} style={{ marginTop: 4 }}>
                   {purchasesConfigured()
-                    ? 'The store did not return the product. Check your connection and try again later.'
-                    : 'This build is not connected to the store yet (development build).'}
+                    ? t('prem.unavailableStore')
+                    : t('prem.unavailableNoStore')}
                 </T>
               </Card>
             )}
-            <Button title="Restore purchases" variant="ghost" onPress={restore} disabled={busy} style={{ marginTop: 8 }} />
+            <Button title={t('prem.restore')} variant="ghost" onPress={restore} disabled={busy} style={{ marginTop: 8 }} />
           </View>
         )}
 
         <T muted size={12} style={{ textAlign: 'center', marginTop: 20 }}>
-          Payment is charged to your Apple ID / Google Play account at confirmation. One-time purchase; it does not renew.{' '}
-          <T size={12} style={{ textDecorationLine: 'underline' }} onPress={() => WebBrowser.openBrowserAsync(LEGAL.terms)}>Terms</T>
+          {t('prem.legal')}{' '}
+          <T size={12} style={{ textDecorationLine: 'underline' }} onPress={() => WebBrowser.openBrowserAsync(LEGAL.terms)}>{t('set.terms')}</T>
           {' · '}
-          <T size={12} style={{ textDecorationLine: 'underline' }} onPress={() => WebBrowser.openBrowserAsync(LEGAL.privacy)}>Privacy</T>
+          <T size={12} style={{ textDecorationLine: 'underline' }} onPress={() => WebBrowser.openBrowserAsync(LEGAL.privacy)}>{t('set.privacyPolicy')}</T>
         </T>
-        <Button title="Close" variant="ghost" onPress={() => router.back()} style={{ marginTop: 10 }} />
+        <Button title={t('common.close')} variant="ghost" onPress={() => router.back()} style={{ marginTop: 10 }} />
       </ScrollView>
     </Screen>
   );

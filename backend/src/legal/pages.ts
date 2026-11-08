@@ -47,7 +47,7 @@ export function privacyPage(c: Config): string {
 <tr><td><strong>Technical data</strong>: IP address, request time, app version, OS (server logs)</td><td>Security, abuse prevention, debugging. Logs are kept up to 30 days</td><td>Legitimate interest (Art. 6(1)(f))</td></tr>
 <tr><td><strong>Advertising data</strong> collected by Google AdMob on free accounts: advertising ID, IP address, device and app information, ad interactions</td><td>To show and measure ads</td><td>Consent (Art. 6(1)(a)) where required; you can change your choice in Settings</td></tr>
 </table>
-<p>Videos and subtitle files you open with the "Watch with subtitles" feature are read on your device only; they are never uploaded to us. Word lookups from subtitles happen offline on your device.</p>
+<p>Videos and subtitle files you open with the "Watch with subtitles" feature are read on your device only; they are never uploaded to us. Word lookups from subtitles happen offline on your device. Cards you create yourself (words, meanings, example sentences and pictures you choose from your gallery) are stored only on your device and are never uploaded; they are deleted when you delete your account or the app.</p>
 <p>We do <strong>not</strong> ask for your name, email address, phone number, contacts, precise location, photos or microphone. Reminder notifications are scheduled locally on your device; no notification content is sent to us.</p>
 
 <h2>2. Advertising (free version)</h2>

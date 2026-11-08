@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { translate } from './i18n';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
@@ -29,7 +30,10 @@ export async function enableDailyReminder(hour: number, goal: number, languageNa
     }
     await Notifications.cancelAllScheduledNotificationsAsync();
     await Notifications.scheduleNotificationAsync({
-      content: { title: 'Time to learn 📚', body: `Your ${goal} new ${languageName ? languageName + ' ' : ''}words are waiting for you.` },
+      content: {
+        title: translate('remind.title'),
+        body: languageName ? translate('remind.body', { n: goal, lang: languageName }) : translate('remind.bodyNoLang', { n: goal }),
+      },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute: 0, channelId: CHANNEL },
     });
     return true;

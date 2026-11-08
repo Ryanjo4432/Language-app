@@ -15,7 +15,7 @@ import { useApp } from '../lib/app-context';
 export default function ChangeLanguage() {
   const { mode } = useLocalSearchParams<{ mode: 'known' | 'learning' }>();
   const router = useRouter();
-  const { settings, applyLanguages, installing } = useApp();
+  const { settings, applyLanguages, installing, t } = useApp();
   const [known, setKnown] = useState(settings.uiLang);
   const [learn, setLearn] = useState<string | null>(settings.learningLang);
   const [step, setStep] = useState<'known' | 'learn'>(mode === 'known' ? 'known' : 'learn');
@@ -26,7 +26,7 @@ export default function ChangeLanguage() {
       await applyLanguages(known, learn);
       router.back();
     } catch {
-      Alert.alert('Download failed', 'The language pack could not be downloaded. Nothing was changed. Check your connection and try again.');
+      Alert.alert(t('onb.failedTitle'), t('lang.failedBody'));
     }
   };
 
@@ -38,31 +38,31 @@ export default function ChangeLanguage() {
   return (
     <Screen edges={['top', 'bottom']}>
       <Row style={{ padding: 16, paddingBottom: 0 }}>
-        <IconButton label="Close" onPress={() => !installing && router.back()}>
+        <IconButton label={t('common.close')} onPress={() => !installing && router.back()}>
           <Ionicons name="close" size={22} color={theme.text} />
         </IconButton>
       </Row>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
         {step === 'known' ? (
           <>
-            <T size={28} weight="800">My primary language</T>
-            <T muted style={{ marginTop: 6, marginBottom: 18 }}>Explanations and translations will be shown in this language.</T>
+            <T size={28} weight="800">{t('lang.knownTitle')}</T>
+            <T muted style={{ marginTop: 6, marginBottom: 18 }}>{t('onb.s1.sub')}</T>
             <KnownLanguagePicker value={known} onChange={chooseKnown} />
             {!learn ? (
-              <Button title="Next: choose a language to learn" onPress={() => setStep('learn')} style={{ marginTop: 24 }} />
+              <Button title={t('lang.nextChoose')} onPress={() => setStep('learn')} style={{ marginTop: 24 }} />
             ) : (
-              <Button title="Save" onPress={save} loading={installing} style={{ marginTop: 24 }} />
+              <Button title={t('common.save')} onPress={save} loading={installing} style={{ marginTop: 24 }} />
             )}
           </>
         ) : (
           <>
-            <T size={28} weight="800">Language to learn</T>
+            <T size={28} weight="800">{t('lang.learnTitle')}</T>
             <T muted style={{ marginTop: 6, marginBottom: 18 }}>
-              Your progress in each language is kept. Your primary language is not listed.
+              {t('lang.learnSub')}
             </T>
             <LearnLanguagePicker known={known} value={learn} onChange={setLearn} />
             <View style={{ marginTop: 24 }}>
-              <Button title={installing ? 'Downloading…' : 'Download & switch'} disabled={!learn} loading={installing} onPress={save} />
+              <Button title={installing ? t('onb.downloading') : t('lang.download')} disabled={!learn} loading={installing} onPress={save} />
             </View>
           </>
         )}

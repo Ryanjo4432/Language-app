@@ -169,3 +169,36 @@ export async function getStats(): Promise<Stats> {
   void dayMs;
   return { total: rows.length, streak, week };
 }
+
+export interface LevelStat {
+  level: string;
+  total: number;
+  learned: number;
+}
+
+export interface LevelProgress {
+  levels: LevelStat[]; // levels that have words, easy -> hard
+  current: LevelStat | null; // first level (from the user's start level) that is not finished yet
+  next: string | null; // the CEFR level after `current`, e.g. A1 -> A2
+  allDone: boolean;
+}
+
+/** How close the learner is to finishing the current level (A1 -> A2, then A2 -> B1 ...). */
+export async function getLevelProgress(startLevel: string): Promise<LevelProgress> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ level: string; total: number; learned: number }>(
+    `SELECT w.level AS level, COUNT(*) AS total, COUNT(l.word_id) AS learned
+       FROM words w LEFT JOIN learned l ON l.word_id = w.id GROUP BY w.level`,
+  );
+  const order = LEVELS as readonly string[];
+  const levels = rows.filter((r) => r.total > 0).sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));
+  const startIdx = Math.max(0, order.indexOf(startLevel));
+  const candidates = levels.filter((l) => order.indexOf(l.level) >= startIdx);
+  const current = candidates.find((l) => l.learned < l.total) ?? null;
+  return {
+    levels,
+    current,
+    next: current ? (order[order.indexOf(current.level) + 1] ?? null) : null,
+    allDone: !current && candidates.length > 0,
+  };
+}

@@ -2,10 +2,31 @@ import { createReadStream } from 'node:fs';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { ensurePack, etagOf, listPacks } from '../packs.js';
+import { loadUiStrings } from '../i18n.js';
 
 const code = z.string().regex(/^[a-z]{2,3}$/);
 
 export const contentRoutes: FastifyPluginAsync = async (app) => {
+  const ui = loadUiStrings();
+
+  // Which interface languages exist, and how complete each one is
+  app.get('/strings', async (_req, reply) => {
+    reply.header('Cache-Control', 'public, max-age=300');
+    return { languages: [...ui.values()].map((u) => ({ code: u.language, version: u.version, missing: u.missing })) };
+  });
+
+  // The interface texts of one language (gaps are filled with English). The app caches them for offline use.
+  app.get('/strings/:lang', async (req, reply) => {
+    const p = z.object({ lang: code }).safeParse(req.params);
+    if (!p.success) return reply.code(400).send({ error: 'bad_request' });
+    const s = ui.get(p.data.lang);
+    if (!s) return reply.code(404).send({ error: 'language_not_found' });
+    const etag = `"${s.version}"`;
+    reply.header('ETag', etag).header('Cache-Control', 'public, max-age=300');
+    if (req.headers['if-none-match'] === etag) return reply.code(304).send();
+    return { language: s.language, version: s.version, strings: s.strings };
+  });
+
   // Languages the app can show explanations in (step 1 of the onboarding: "What is your primary language?")
   app.get('/languages', async (_req, reply) => {
     const { rows } = await app.db.query(

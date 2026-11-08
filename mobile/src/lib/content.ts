@@ -18,6 +18,7 @@ export interface Word {
   translation: string; // in the user's primary language
   definitionUi: string; // explanation in the user's primary language
   sentences: Sentence[];
+  imageUri?: string | null; // only for the user's own cards
 }
 
 export const displayWord = (w: Pick<Word, 'article' | 'lemma'>) => (w.article ? `${w.article} ${w.lemma}` : w.lemma);

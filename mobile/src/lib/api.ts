@@ -124,6 +124,7 @@ export const api = {
   patchMe: (body: Partial<Pick<ApiUser, 'uiLang' | 'learningLang' | 'startLevel' | 'dailyGoal'>>) =>
     request<{ user: ApiUser }>('/v1/me', { method: 'PATCH', body }).then((r) => r.user),
   deleteMe: () => request<void>('/v1/me', { method: 'DELETE' }),
+  strings: (lang: string) => request<{ language: string; version: string; strings: Record<string, string> }>(`/v1/strings/${lang}`, { auth: false }),
   languages: () => request<{ languages: LanguageInfo[] }>('/v1/languages', { auth: false }).then((r) => r.languages),
   /** Packs a user with primary language `known` can learn (the server never lists their own language). */
   packs: (known: string) => request<{ packs: PackSummary[] }>(`/v1/packs?known=${known}`, { auth: false }).then((r) => r.packs),

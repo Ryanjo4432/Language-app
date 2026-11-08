@@ -14,7 +14,7 @@ const SoftWhite = 'rgba(255,255,255,0.88)';
 
 /** The full lesson for one word: word + explanations in the learned language and the user's language + 5 level-ranked examples. */
 export function WordCard({ word }: { word: Word }) {
-  const { learningNative } = useApp();
+  const { learningNative, t } = useApp();
   return (
     <View>
       <GradientCard style={{ marginBottom: 14 }}>
@@ -28,7 +28,7 @@ export function WordCard({ word }: { word: Word }) {
           <T size={38} weight="800" style={{ flexShrink: 1 }} accessibilityRole="header">{displayWord(word)}</T>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Pronounce ${word.lemma}`}
+            accessibilityLabel={t('card.pronounce', { word: word.lemma })}
             onPress={() => speak(displayWord(word))}
             hitSlop={10}
             style={({ pressed }) => ({ width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center', marginLeft: 12, opacity: pressed ? 0.7 : 1 })}
@@ -43,16 +43,16 @@ export function WordCard({ word }: { word: Word }) {
         <T muted size={12} weight="800" style={{ letterSpacing: 1 }}>{learningNative.toUpperCase()}</T>
         <T size={16} style={{ marginTop: 4, lineHeight: 23 }}>{word.definition}</T>
         <View style={{ height: 1, backgroundColor: theme.border, marginVertical: 14 }} />
-        <T muted size={12} weight="800" style={{ letterSpacing: 1 }}>YOUR LANGUAGE</T>
+        <T muted size={12} weight="800" style={{ letterSpacing: 1 }}>{t('card.yourLanguage')}</T>
         <T size={16} style={{ marginTop: 4, lineHeight: 23 }}>{word.definitionUi}</T>
       </Card>
 
-      <T weight="800" size={18} style={{ marginBottom: 10 }}>Examples</T>
+      <T weight="800" size={18} style={{ marginBottom: 10 }}>{t('card.examples')}</T>
       {word.sentences.map((s, i) => (
         <Card key={i} style={{ marginBottom: 10, padding: 16, borderRadius: 20 }}>
           <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
             <LevelBadge level={s.level} />
-            <Pressable accessibilityRole="button" accessibilityLabel="Listen to sentence" onPress={() => speak(s.text)} hitSlop={12}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('card.listen')} onPress={() => speak(s.text)} hitSlop={12}>
               <Ionicons name="volume-medium" size={22} color={theme.muted} />
             </Pressable>
           </Row>

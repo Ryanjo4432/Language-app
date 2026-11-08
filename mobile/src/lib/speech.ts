@@ -1,5 +1,6 @@
 import { Alert, Linking, Platform } from 'react-native';
 import * as Speech from 'expo-speech';
+import { translate } from './i18n';
 
 // Pronunciation uses the text-to-speech engine that is built into the phone. Nothing is recorded or translated:
 // the word is handed to the phone's voice for the language being learned (e.g. German "de-DE").
@@ -10,8 +11,10 @@ const BCP47: Record<string, string> = {
   nl: 'nl-NL', pl: 'pl-PL', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN',
 };
 let current = 'de-DE';
-export const setSpeechLanguage = (code: string) => {
+let currentName = 'German';
+export const setSpeechLanguage = (code: string, displayName?: string) => {
   current = BCP47[code] ?? code;
+  if (displayName) currentName = displayName;
 };
 export const getSpeechLanguage = () => current;
 
@@ -37,16 +40,11 @@ async function pickVoice(lang: string): Promise<Speech.Voice | null> {
 function warnMissingVoice(lang: string) {
   if (warnedFor === lang) return;
   warnedFor = lang;
-  const name = lang.split('-')[0]!.toUpperCase();
-  const buttons: { text: string; onPress?: () => void }[] = [{ text: 'OK' }];
-  if (Platform.OS === 'android') buttons.unshift({ text: 'Open settings', onPress: () => void Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(() => Linking.openSettings()) });
-  Alert.alert(
-    'Voice not installed',
-    Platform.OS === 'android'
-      ? `Your phone has no ${name} voice, so words are read with an English accent.\n\nInstall it: Settings → System → Languages & input → Text-to-speech output → (gear next to Google) → Install voice data → choose the language.`
-      : `Your iPhone has no ${name} voice, so words are read with an English accent.\n\nInstall it: Settings → Accessibility → Spoken Content → Voices → choose the language and download a voice.`,
-    buttons,
-  );
+  const buttons: { text: string; onPress?: () => void }[] = [{ text: translate('common.ok') }];
+  if (Platform.OS === 'android') {
+    buttons.unshift({ text: translate('tts.openSettings'), onPress: () => void Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(() => Linking.openSettings()) });
+  }
+  Alert.alert(translate('tts.missingTitle'), translate(Platform.OS === 'android' ? 'tts.missingAndroid' : 'tts.missingIos', { lang: currentName }), buttons);
 }
 
 /** Reads `text` aloud in the language being learned. */

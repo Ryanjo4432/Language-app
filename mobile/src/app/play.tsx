@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { speak } from '../components/WordCard';
 import { Button, Card, GradientCard, IconButton, Loading, ProgressBar, Row, Screen, T, theme } from '../components/ui';
 import { useApp } from '../lib/app-context';
+import { cardToWord, listCards } from '../lib/cards';
 import { Word, displayWord } from '../lib/content';
 import { getAllLearnedWords, getDistractors, getWeekWords } from '../lib/learning';
 import { weekTitle } from '../lib/time';
@@ -29,7 +30,8 @@ function maskedHint(w: Word): { de: string; tr: string } | null {
 export default function Play() {
   const { week } = useLocalSearchParams<{ week: string }>();
   const router = useRouter();
-  const { learningName } = useApp();
+  const { learningName, t } = useApp();
+  const custom = week === 'custom';
   const [queue, setQueue] = useState<Word[] | null>(null);
   const [q, setQ] = useState(0);
   const [options, setOptions] = useState<Word[]>([]);
@@ -39,14 +41,14 @@ export default function Play() {
   const [pool, setPool] = useState<Word[]>([]);
 
   const start = useCallback(async () => {
-    const words = week === 'all' ? await getAllLearnedWords() : await getWeekWords(week ?? '');
+    const words = custom ? (await listCards()).map(cardToWord) : week === 'all' ? await getAllLearnedWords() : await getWeekWords(week ?? '');
     setPool(words);
     setQueue(shuffle(words));
     setQ(0);
     setScore(0);
     setMissed([]);
     setPicked(null);
-  }, [week]);
+  }, [week, custom]);
 
   useEffect(() => {
     void start();
@@ -57,23 +59,23 @@ export default function Play() {
     const current = queue[q]!;
     (async () => {
       const others = shuffle(pool.filter((w) => w.id !== current.id && w.pos === current.pos)).slice(0, 3);
-      if (others.length < 3) {
+      if (others.length < 3 && !custom) {
         const more = await getDistractors(current, 3 - others.length, others.map((o) => o.id));
         others.push(...more);
       }
       setOptions(shuffle([current, ...others]));
       setPicked(null);
     })();
-  }, [queue, q, pool]);
+  }, [queue, q, pool, custom]);
 
   if (!queue) return <Screen><Loading /></Screen>;
   if (!queue.length) {
     return (
       <Screen>
         <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
-          <T size={22} weight="800" style={{ textAlign: 'center' }}>Nothing to play yet</T>
-          <T muted style={{ textAlign: 'center', marginTop: 6, marginBottom: 20 }}>Finish your daily words first.</T>
-          <Button title="Back" onPress={() => router.back()} />
+          <T size={22} weight="800" style={{ textAlign: 'center' }}>{t('play.nothingTitle')}</T>
+          <T muted style={{ textAlign: 'center', marginTop: 6, marginBottom: 20 }}>{custom ? t('cards.need2') : t('play.nothingBody')}</T>
+          <Button title={t('common.back')} onPress={() => router.back()} />
         </View>
       </Screen>
     );
@@ -87,11 +89,11 @@ export default function Play() {
           <GradientCard style={{ alignItems: 'center', paddingVertical: 34, marginTop: 20 }}>
             <Ionicons name={pct >= 80 ? 'trophy' : pct >= 50 ? 'thumbs-up' : 'barbell'} size={56} color="#fff" />
             <T size={44} weight="800" style={{ marginTop: 8 }}>{score} / {queue.length}</T>
-            <T size={16} style={{ color: 'rgba(255,255,255,0.9)' }}>{pct}% correct</T>
+            <T size={16} style={{ color: 'rgba(255,255,255,0.9)' }}>{t('play.correct', { pct })}</T>
           </GradientCard>
           {missed.length ? (
             <Card style={{ marginTop: 16 }}>
-              <T weight="800" style={{ marginBottom: 8 }}>Practise these again</T>
+              <T weight="800" style={{ marginBottom: 8 }}>{t('play.practiceAgain')}</T>
               {missed.map((w) => (
                 <Row key={w.id} style={{ justifyContent: 'space-between', paddingVertical: 5 }}>
                   <T weight="700">{displayWord(w)}</T>
@@ -100,8 +102,8 @@ export default function Play() {
               ))}
             </Card>
           ) : null}
-          <Button title="Play again" onPress={start} style={{ marginTop: 20 }} />
-          <Button title="Done" variant="secondary" onPress={() => router.back()} style={{ marginTop: 10 }} />
+          <Button title={t('play.again')} onPress={start} style={{ marginTop: 20 }} />
+          <Button title={t('play.done')} variant="secondary" onPress={() => router.back()} style={{ marginTop: 10 }} />
         </ScrollView>
       </Screen>
     );
@@ -121,7 +123,7 @@ export default function Play() {
   return (
     <Screen edges={['top', 'bottom']}>
       <Row style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 }}>
-        <IconButton label="Close" onPress={() => router.back()}>
+        <IconButton label={t('common.close')} onPress={() => router.back()}>
           <Ionicons name="close" size={22} color={theme.text} />
         </IconButton>
         <View style={{ flex: 1, marginHorizontal: 16 }}>
@@ -130,9 +132,10 @@ export default function Play() {
         <T muted weight="700">{q + 1}/{queue.length}</T>
       </Row>
       <ScrollView contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
-        <T muted size={13} style={{ textAlign: 'center', marginBottom: 10 }}>{week === 'all' ? 'All learned words' : weekTitle(week ?? '')}</T>
+        <T muted size={13} style={{ textAlign: 'center', marginBottom: 10 }}>{custom ? t('play.myCards') : week === 'all' ? t('play.allLearned') : weekTitle(week ?? '')}</T>
         <GradientCard style={{ paddingVertical: 26 }}>
-          <T size={12} weight="800" style={{ letterSpacing: 1, color: 'rgba(255,255,255,0.8)' }}>WHICH {learningName.toUpperCase()} WORD MEANS…</T>
+          <T size={12} weight="800" style={{ letterSpacing: 1, color: 'rgba(255,255,255,0.8)' }}>{custom ? t('play.whichAny') : t('play.which', { lang: learningName.toUpperCase() })}</T>
+          {current.imageUri ? <Image source={{ uri: current.imageUri }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 16, marginBottom: 12, backgroundColor: 'rgba(0,0,0,0.2)' }} /> : null}
           <T size={32} weight="800" style={{ marginTop: 8 }}>{current.translation}</T>
           <T size={15} style={{ marginTop: 6, color: 'rgba(255,255,255,0.88)', lineHeight: 22 }}>{current.definitionUi}</T>
           {hint ? (
@@ -166,7 +169,7 @@ export default function Play() {
             );
           })}
         </View>
-        {picked !== null ? <Button title={q === queue.length - 1 ? 'See result' : 'Next'} onPress={() => setQ(q + 1)} style={{ marginTop: 6 }} /> : null}
+        {picked !== null ? <Button title={q === queue.length - 1 ? t('play.seeResult') : t('common.next')} onPress={() => setQ(q + 1)} style={{ marginTop: 6 }} /> : null}
       </ScrollView>
     </Screen>
   );

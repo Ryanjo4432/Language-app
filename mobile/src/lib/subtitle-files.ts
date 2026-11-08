@@ -1,4 +1,5 @@
 import { File } from 'expo-file-system';
+import { translate } from './i18n';
 import { Cue } from './srt';
 import { SUBTITLE_FORMAT_LABEL, SubtitleError, SubtitleFormat, decodeLatin1, decodeUtf16WithBom, parseSubtitles } from './subtitles';
 
@@ -26,14 +27,9 @@ export async function loadSubtitleFile(asset: { uri: string; name: string }): Pr
 
 /** A friendly message for the user when a subtitle file cannot be used. */
 export function subtitleErrorMessage(e: unknown): { title: string; body: string } {
-  if (e instanceof SubtitleError && e.code === 'empty') {
-    return { title: 'No subtitle lines found', body: 'The file was read, but it contains no subtitle lines.' };
-  }
+  if (e instanceof SubtitleError && e.code === 'empty') return { title: translate('sub.emptyTitle'), body: translate('sub.emptyBody') };
   if (e instanceof SubtitleError && e.code === 'unsupported') {
-    return {
-      title: 'Subtitle format not supported',
-      body: `Supported text formats: ${SUBTITLE_FORMAT_LABEL}.\n\nPicture-based subtitles (VobSub .idx/.sub, Blu-ray .sup) cannot be read because they are images, not text. Download an .srt version instead.`,
-    };
+    return { title: translate('sub.unsupportedTitle'), body: translate('sub.unsupportedBody', { formats: SUBTITLE_FORMAT_LABEL }) };
   }
-  return { title: 'Could not read the file', body: 'Please choose a text subtitle file.' };
+  return { title: translate('sub.readFailedTitle'), body: translate('sub.readFailedBody') };
 }

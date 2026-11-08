@@ -6,6 +6,8 @@ import { startAds } from './ads';
 import { FALLBACK_UI_LANGUAGES } from './config';
 import { InstalledPack, countWords, getInstalledPack, installPack, packUpdateAvailable } from './content';
 import { kvGet, kvSet, wipeLocalData } from './db';
+import { wipeCardImages } from './cards';
+import { Key, setStrings, translate } from './i18n';
 import { restoreProgressIfEmpty, syncLearned } from './learning';
 import { initPurchases } from './purchases';
 import { disableDailyReminder, enableDailyReminder } from './reminders';
@@ -33,6 +35,10 @@ interface Ctx {
   contentState: ContentState;
   /** true while a language pack is being downloaded */
   installing: boolean;
+  /** Translates an interface text into the primary language (downloaded from the backend, cached on the phone). */
+  t: (key: Key, vars?: Record<string, string | number>) => string;
+  /** Loads the interface texts of a language right away (used while choosing the primary language). */
+  previewLanguage: (code: string) => Promise<void>;
   learningName: string; // e.g. "German"
   learningNative: string; // e.g. "Deutsch"
   updateSettings: (p: Partial<Omit<Settings, 'uiLang' | 'learningLang'>>) => Promise<{ reminderDenied?: boolean }>;
@@ -70,6 +76,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isPremium, setIsPremium] = useState(false);
   const [contentState, setContentState] = useState<ContentState>('loading');
   const [installing, setInstalling] = useState(false);
+  const [stringsVersion, setStringsVersion] = useState(0);
   const [pack, setPack] = useState<InstalledPack | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -117,6 +124,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await Promise.all(writes);
   }, []);
 
+  /** Interface texts: cached copy first (instant, offline), then the backend (new/changed words need no app update). */
+  const loadInterface = useCallback(async (code: string) => {
+    if (code === 'en') {
+      setStrings(null);
+      setStringsVersion((v) => v + 1);
+      return;
+    }
+    try {
+      const cached = await kvGet(`strings:${code}`);
+      if (cached) {
+        setStrings((JSON.parse(cached) as { strings: Record<string, string> }).strings);
+        setStringsVersion((v) => v + 1);
+      }
+    } catch {
+      /* ignore a broken cache */
+    }
+    try {
+      const fresh = await api.strings(code);
+      await kvSet(`strings:${code}`, JSON.stringify(fresh));
+      setStrings(fresh.strings);
+      setStringsVersion((v) => v + 1);
+    } catch {
+      /* offline or language without a file: keep the cached texts / English */
+    }
+  }, []);
+
   // ---- bootstrap
   useEffect(() => {
     (async () => {
@@ -138,7 +171,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       settingsRef.current = s;
       setIsPremium(prem === '1');
       setPack(installed);
-      if (s.learningLang) setSpeechLanguage(s.learningLang);
+      if (s.learningLang) setSpeechLanguage(s.learningLang, installed?.name);
+      await loadInterface(s.uiLang); // cached texts apply immediately; the backend refresh follows
       setReady(true);
 
       const u = await authenticate();
@@ -165,7 +199,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         void syncLearned();
       }
     })().catch(() => setReady(true));
-  }, [authenticate, applyUser]);
+  }, [authenticate, applyUser, loadInterface]);
 
   // ---- purchases + ads (only after onboarding, so the consent / tracking prompts do not cover the intro)
   useEffect(() => {
@@ -234,7 +268,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const info = await installPack(learn, known); // throws => old course stays untouched
         setPack(info);
         await persist({ uiLang: known, learningLang: learn });
-        setSpeechLanguage(learn);
+        setSpeechLanguage(learn, info.name);
+        void loadInterface(known);
         setContentState('ready');
         api.patchMe({ uiLang: known, learningLang: learn }).catch(() => {});
         if (settingsRef.current.reminderOn) void enableDailyReminder(settingsRef.current.reminderHour, settingsRef.current.dailyGoal, info.name).catch(() => {});
@@ -245,7 +280,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setInstalling(false);
       }
     },
-    [persist],
+    [persist, loadInterface],
   );
 
   const finishOnboarding = useCallback<Ctx['finishOnboarding']>(
@@ -272,7 +307,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await api.deleteMe();
     await disableDailyReminder().catch(() => {});
     await setToken(null);
+    wipeCardImages();
     await wipeLocalData();
+    setStrings(null);
+    setStringsVersion((v) => v + 1);
     const d = defaults();
     setSettings(d);
     settingsRef.current = d;
@@ -296,12 +334,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // a new function identity whenever the texts change makes every screen re-render with the new language
+  const t = useCallback<Ctx['t']>((key, vars) => translate(key, vars), [stringsVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const value = useMemo<Ctx>(
     () => ({
+      t,
+      previewLanguage: loadInterface,
       ready, settings, user, isPremium, contentState, installing, learningName, learningNative,
       updateSettings, applyLanguages, finishOnboarding, refreshUser, retryContent, markPremium, deleteAccount,
     }),
-    [ready, settings, user, isPremium, contentState, installing, learningName, learningNative, updateSettings, applyLanguages, finishOnboarding, refreshUser, retryContent, markPremium, deleteAccount],
+    [t, loadInterface, ready, settings, user, isPremium, contentState, installing, learningName, learningNative, updateSettings, applyLanguages, finishOnboarding, refreshUser, retryContent, markPremium, deleteAccount],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

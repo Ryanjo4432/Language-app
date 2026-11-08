@@ -16,7 +16,7 @@ const config: ExpoConfig = {
   name: APP_NAME,
   slug: 'lexi',
   version: '1.0.0',
-  orientation: 'portrait',
+  orientation: 'default', // the app locks itself to portrait; only the video player rotates (expo-screen-orientation)
   icon: './assets/icon.png',
   scheme: 'lexi',
   userInterfaceStyle: 'dark', // the app has one dark design
@@ -48,7 +48,7 @@ const config: ExpoConfig = {
     },
     predictiveBackGestureEnabled: false,
     // we never need these; keep the manifest minimal (Play review looks at permissions)
-    blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE'],
+    blockedPermissions: ['android.permission.CAMERA', 'android.permission.RECORD_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE'],
   },
   plugins: [
     './plugins/with-cmake-version', // optional: newer CMake for local Windows builds (see ANDROID_CMAKE_VERSION)
@@ -57,6 +57,9 @@ const config: ExpoConfig = {
     'expo-localization',
     'expo-secure-store',
     'expo-web-browser',
+    ['expo-screen-orientation', { initialOrientation: 'PORTRAIT' }],
+    // pictures for the user's own cards: the system photo picker needs no permission; camera/microphone are not used
+    ['expo-image-picker', { photosPermission: 'Choose a picture for your own cards.', cameraPermission: false, microphonePermission: false }],
     ['expo-splash-screen', { backgroundColor: '#ffffff', image: './assets/splash-icon.png', imageWidth: 200 }],
     [
       'expo-build-properties',

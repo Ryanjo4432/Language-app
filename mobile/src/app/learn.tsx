@@ -11,7 +11,7 @@ import { isoWeekKey } from '../lib/time';
 
 export default function Learn() {
   const router = useRouter();
-  const { settings, isPremium } = useApp();
+  const { settings, isPremium, t } = useApp();
   const [session, setSession] = useState<TodaySession | null>(null);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -38,13 +38,13 @@ export default function Learn() {
         <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
           <GradientCard style={{ alignItems: 'center', paddingVertical: 36 }}>
             <Ionicons name="trophy" size={64} color="#fff" />
-            <T size={30} weight="800" style={{ marginTop: 12, textAlign: 'center' }}>Great job!</T>
+            <T size={30} weight="800" style={{ marginTop: 12, textAlign: 'center' }}>{t('learn.great')}</T>
             <T size={16} style={{ marginTop: 8, textAlign: 'center', color: 'rgba(255,255,255,0.9)' }}>
-              {words.length} new words were added to this week's collection.
+              {t('learn.added', { n: words.length })}
             </T>
           </GradientCard>
-          <Button title="Play flashcards now" style={{ marginTop: 22 }} onPress={() => router.replace({ pathname: '/play', params: { week: isoWeekKey() } })} />
-          <Button title="Back to home" variant="secondary" style={{ marginTop: 10 }} onPress={() => router.replace('/(tabs)')} />
+          <Button title={t('learn.playNow')} style={{ marginTop: 22 }} onPress={() => router.replace({ pathname: '/play', params: { week: isoWeekKey() } })} />
+          <Button title={t('learn.home')} variant="secondary" style={{ marginTop: 10 }} onPress={() => router.replace('/(tabs)')} />
         </View>
       </Screen>
     );
@@ -83,7 +83,7 @@ export default function Learn() {
   return (
     <Screen edges={['top', 'bottom']}>
       <Row style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 }}>
-        <IconButton label="Close" onPress={() => router.back()}>
+        <IconButton label={t('common.close')} onPress={() => router.back()}>
           <Ionicons name="close" size={22} color={theme.text} />
         </IconButton>
         <ProgressBar value={(index + 1) / words.length} style={{ flex: 1, marginHorizontal: 16 }} />
@@ -93,8 +93,8 @@ export default function Learn() {
         <WordCard word={word} />
       </ScrollView>
       <Row style={{ padding: 16, gap: 10 }}>
-        {index > 0 ? <Button title="Back" variant="secondary" onPress={back} disabled={busy} style={{ flex: 1 }} /> : null}
-        <Button title={last ? 'Finish' : 'Next word'} onPress={next} loading={busy} style={{ flex: 2 }} />
+        {index > 0 ? <Button title={t('common.back')} variant="secondary" onPress={back} disabled={busy} style={{ flex: 1 }} /> : null}
+        <Button title={last ? t('learn.finish') : t('learn.next')} onPress={next} loading={busy} style={{ flex: 2 }} />
       </Row>
     </Screen>
   );

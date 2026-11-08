@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { PackSummary, api } from '../lib/api';
+import { useApp } from '../lib/app-context';
 import { FALLBACK_UI_LANGUAGES } from '../lib/config';
-import { Button, Card, Chip, Loading, Row, T, useTheme } from './ui';
+import { Button, Card, Chip, Loading, Row, T, theme } from './ui';
 
 const nameOf = (code: string) => FALLBACK_UI_LANGUAGES.find((l) => l.code === code)?.label ?? code.toUpperCase();
 
@@ -10,7 +12,7 @@ function formatSize(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-/** Step 1: "What is your primary language?" - the languages the explanations can be shown in (from the server). */
+/** Step 1: "What is your primary language?" - the languages the app and the explanations can be shown in (from the server). */
 export function KnownLanguagePicker({ value, onChange }: { value: string; onChange: (code: string) => void }) {
   const [langs, setLangs] = useState<{ code: string; label: string }[] | null>(null);
   useEffect(() => {
@@ -34,7 +36,7 @@ export function KnownLanguagePicker({ value, onChange }: { value: string; onChan
  * WITHOUT the user's primary language (the server already leaves it out).
  */
 export function LearnLanguagePicker({ known, value, onChange }: { known: string; value: string | null; onChange: (code: string) => void }) {
-  const t = useTheme();
+  const { t } = useApp();
   const [packs, setPacks] = useState<PackSummary[] | null>(null);
   const [error, setError] = useState(false);
 
@@ -51,18 +53,18 @@ export function LearnLanguagePicker({ known, value, onChange }: { known: string;
   if (error) {
     return (
       <Card>
-        <T weight="700">Couldn't load the language list</T>
-        <T muted size={14} style={{ marginTop: 4, marginBottom: 12 }}>Check your internet connection and try again.</T>
-        <Button title="Try again" onPress={load} />
+        <T weight="700">{t('pick.errorTitle')}</T>
+        <T muted size={14} style={{ marginTop: 4, marginBottom: 12 }}>{t('pick.errorBody')}</T>
+        <Button title={t('common.tryAgain')} onPress={load} />
       </Card>
     );
   }
-  if (!packs) return <Loading text="Loading available languages…" />;
+  if (!packs) return <Loading text={t('pick.loading')} />;
   if (!packs.length) {
     return (
       <Card>
-        <T weight="700">No language packs available yet</T>
-        <T muted size={14} style={{ marginTop: 4 }}>New languages are added regularly. Please check back soon.</T>
+        <T weight="700">{t('pick.noneTitle')}</T>
+        <T muted size={14} style={{ marginTop: 4 }}>{t('pick.noneBody')}</T>
       </Card>
     );
   }
@@ -70,30 +72,21 @@ export function LearnLanguagePicker({ known, value, onChange }: { known: string;
     <View>
       {packs.map((p) => {
         const selected = value === p.language;
+        const lv = Object.keys(p.levels).sort();
         return (
-          <Pressable
-            key={p.language}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            onPress={() => onChange(p.language)}
-            style={{ marginBottom: 10 }}
-          >
-            <Card style={{ borderWidth: 2, borderColor: selected ? t.primary : t.border }}>
+          <Pressable key={p.language} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => onChange(p.language)} style={{ marginBottom: 10 }}>
+            <Card style={{ borderWidth: 2, borderColor: selected ? theme.primary : theme.border }}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <View style={{ flexShrink: 1 }}>
                   <T size={20} weight="800">{p.nativeName}</T>
                   <T muted size={14}>{p.name}</T>
                 </View>
-                <T size={22}>{selected ? '✅' : '⬇️'}</T>
+                <Ionicons name={selected ? 'checkmark-circle' : 'download-outline'} size={26} color={selected ? theme.primary : theme.muted} />
               </Row>
               <T muted size={13} style={{ marginTop: 8 }}>
-                {p.total.toLocaleString()} words · {Object.keys(p.levels).sort()[0]}–{Object.keys(p.levels).sort().slice(-1)[0]} · {formatSize(p.sizeBytes)} download
+                {t('pick.meta', { count: p.total.toLocaleString(), levels: `${lv[0]}–${lv[lv.length - 1]}`, size: formatSize(p.sizeBytes) })}
               </T>
-              {!p.complete ? (
-                <T size={12} style={{ marginTop: 4, color: t.gold }}>
-                  Explanations will be in {nameOf(p.explanationLanguage)} for now - your language is coming.
-                </T>
-              ) : null}
+              {!p.complete ? <T size={12} style={{ marginTop: 4, color: theme.gold }}>{t('pick.fallbackNote', { lang: nameOf(p.explanationLanguage) })}</T> : null}
             </Card>
           </Pressable>
         );

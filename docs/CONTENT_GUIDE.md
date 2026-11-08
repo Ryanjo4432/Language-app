@@ -83,3 +83,10 @@ Subtitles contain inflected words ("ging", "Häuser", "gesehen"); the course sto
 
 ## Supported subtitle formats (video feature)
 SRT, WebVTT, ASS/SSA, MicroDVD (.sub), SBV, TTML/DFXP, SAMI. Picture-based subtitles (VobSub, PGS) are not supported. A sample file for testing: `docs/sample-subtitles.de.srt`.
+
+## Interface translations (the app's own texts)
+The app's buttons, titles and messages are NOT hard-coded: `backend/src/i18n/en.json` is the source (one flat file of keys like `"home.today": "Today"`), and `es.json`, `fr.json` ... hold the translations. The app downloads the file of the user's primary language (`GET /v1/strings/<code>`) and caches it.
+* **Fix a word / improve a translation:** edit the JSON file, redeploy the backend. Phones pick it up on the next start. No app release.
+* **New interface language:** copy `en.json` to `<code>.json` (e.g. `nl.json`), translate the values (keep the `{placeholders}`), add the language to `src/seed/data/languages.json` with `"uiSupported": true`, then `npm run seed`. `npm test` fails if a file has missing keys or broken placeholders. Missing keys fall back to English.
+* **New text in the app:** add the key to `backend/src/i18n/en.json`, copy that file to `mobile/src/i18n/en.json` (a test checks both are identical), use `t('your.key')`. TypeScript rejects unknown keys.
+* Right-to-left languages (Arabic) show their text correctly, but the screen layout is not mirrored yet.

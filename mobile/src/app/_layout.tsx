@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { theme } from '../components/ui';
@@ -10,6 +11,10 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Navigator() {
   const { ready } = useApp();
+  // the app is portrait-only; only the video player unlocks rotation (see video.tsx)
+  useEffect(() => {
+    void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+  }, []);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
@@ -18,6 +23,7 @@ function Navigator() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
       <Stack.Screen name="premium" options={{ presentation: 'modal' }} />
       <Stack.Screen name="language" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="card-edit" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }
