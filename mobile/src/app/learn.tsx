@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, ScrollViewInstance, View } from 'react-native';
+import { ScrollView, ScrollViewInstance, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { WordCard } from '../components/WordCard';
-import { Button, Loading, Row, Screen, T, useTheme } from '../components/ui';
+import { Button, GradientCard, IconButton, Loading, ProgressBar, Row, Screen, T, theme } from '../components/ui';
 import { useApp } from '../lib/app-context';
 import { afterWordFinished } from '../lib/ads';
 import { TodaySession, completeSession, getTodaySession, saveSessionIndex } from '../lib/learning';
@@ -10,7 +11,6 @@ import { isoWeekKey } from '../lib/time';
 
 export default function Learn() {
   const router = useRouter();
-  const t = useTheme();
   const { settings, isPremium } = useApp();
   const [session, setSession] = useState<TodaySession | null>(null);
   const [index, setIndex] = useState(0);
@@ -35,14 +35,16 @@ export default function Learn() {
   if (finished) {
     return (
       <Screen edges={['top', 'bottom']}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-          <T size={64}>🎉</T>
-          <T size={28} weight="800" style={{ marginTop: 12, textAlign: 'center' }}>Great job!</T>
-          <T muted size={17} style={{ marginTop: 8, textAlign: 'center' }}>
-            {words.length} new words were added to this week's collection.
-          </T>
-          <Button title="Play flashcards now" style={{ marginTop: 28, alignSelf: 'stretch' }} onPress={() => router.replace({ pathname: '/play', params: { week: isoWeekKey() } })} />
-          <Button title="Back to home" variant="secondary" style={{ marginTop: 10, alignSelf: 'stretch' }} onPress={() => router.replace('/(tabs)')} />
+        <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}>
+          <GradientCard style={{ alignItems: 'center', paddingVertical: 36 }}>
+            <Ionicons name="trophy" size={64} color="#fff" />
+            <T size={30} weight="800" style={{ marginTop: 12, textAlign: 'center' }}>Great job!</T>
+            <T size={16} style={{ marginTop: 8, textAlign: 'center', color: 'rgba(255,255,255,0.9)' }}>
+              {words.length} new words were added to this week's collection.
+            </T>
+          </GradientCard>
+          <Button title="Play flashcards now" style={{ marginTop: 22 }} onPress={() => router.replace({ pathname: '/play', params: { week: isoWeekKey() } })} />
+          <Button title="Back to home" variant="secondary" style={{ marginTop: 10 }} onPress={() => router.replace('/(tabs)')} />
         </View>
       </Screen>
     );
@@ -81,15 +83,13 @@ export default function Learn() {
   return (
     <Screen edges={['top', 'bottom']}>
       <Row style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} hitSlop={14}>
-          <T size={26}>✕</T>
-        </Pressable>
-        <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: t.chip, marginHorizontal: 14, overflow: 'hidden' }}>
-          <View style={{ width: `${((index + 1) / words.length) * 100}%`, height: 8, backgroundColor: t.primary }} />
-        </View>
-        <T muted weight="600">{index + 1}/{words.length}</T>
+        <IconButton label="Close" onPress={() => router.back()}>
+          <Ionicons name="close" size={22} color={theme.text} />
+        </IconButton>
+        <ProgressBar value={(index + 1) / words.length} style={{ flex: 1, marginHorizontal: 16 }} />
+        <T muted weight="700">{index + 1}/{words.length}</T>
       </Row>
-      <ScrollView ref={scroller} contentContainerStyle={{ padding: 16, paddingBottom: 24 }}>
+      <ScrollView ref={scroller} contentContainerStyle={{ padding: 16, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
         <WordCard word={word} />
       </ScrollView>
       <Row style={{ padding: 16, gap: 10 }}>

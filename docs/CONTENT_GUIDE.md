@@ -80,3 +80,6 @@ Subtitles contain inflected words ("ging", "Häuser", "gesehen"); the course sto
 * `npm run content:validate` reports forms that point at unknown words, forms that belong to two words, and words without a forms entry.
 * Words without forms still work for their exact dictionary form. For full coverage of real films you will want complete forms for every word (a German inflection list you are licensed to use is the usual source).
 * The forms travel inside the language pack, so the lookup works offline.
+
+## Supported subtitle formats (video feature)
+SRT, WebVTT, ASS/SSA, MicroDVD (.sub), SBV, TTML/DFXP, SAMI. Picture-based subtitles (VobSub, PGS) are not supported. A sample file for testing: `docs/sample-subtitles.de.srt`.

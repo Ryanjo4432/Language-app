@@ -15,7 +15,7 @@ Language apps/
 2. Daily lesson: each new word with the German explanation, the explanation in the user's language, pronunciation (text-to-speech) and **5 example sentences ranked A1 → C2** (each with a translation).
 3. After the last word the words are added to the **week collection** (ISO week). Weeks can be reviewed and replayed any time.
 4. **Guess-the-word flashcards** for one week or for all learned words.
-5. **Watch with subtitles**: pick a video from the phone and its `.srt` file; the current subtitle is shown under the video, every word is tappable (words that are in your course are blue). Tapping pauses the video and opens the word card (explanations + 5 sentences) in a panel - below the video on phones, at the side on tablets/landscape. Forms like "Häuser" or "ging" are mapped to their dictionary word via the pack's forms list. Includes a ±0.5 s subtitle sync control. Everything stays on the device.
+5. **Watch with subtitles**: pick a video (and optionally its subtitle file - select both together) from the phone. The app checks the video: **built-in subtitle tracks are detected**, and when there are none (or only built-in ones, which cannot be tapped) it **recommends adding a subtitle file**. Supported text formats: **SRT, WebVTT, ASS/SSA, MicroDVD (.sub), SBV, TTML/DFXP and SAMI** (format detected from the content; UTF-8, UTF-16 and Latin-1 encodings). Every subtitle word is tappable (course words are purple); a tap pauses the video and opens the word card in a panel (below the video on phones, at the side on tablets/landscape). Forms like "Häuser" or "ging" map to their dictionary word via the pack's forms list. Includes a ±0.5 s subtitle sync control. Everything stays on the device.
 6. Free users get a full-screen **ad after every 10 new words**. A **one-time Premium purchase** removes ads.
 7. Offline-first: the pack is stored in SQLite on the phone, so lessons, weeks and games work without internet; progress is backed up to the server. On every start the app checks (one tiny request) whether the server has a newer pack and updates it silently.
 8. Store requirements built in: privacy policy / terms / account-deletion / support pages, in-app account deletion, restore purchases, ad consent (Google UMP) + iOS App Tracking Transparency, privacy manifest settings.
@@ -23,6 +23,9 @@ Language apps/
 Language packs are served by `GET /v1/packs?known=<primary>` (list) and `GET /v1/packs/<language>?known=<primary>` (the single gzip file, with ETag). The backend builds each file once from the database and caches it in `backend/data/packs/` (`npm run packs:build` pre-builds them at deploy time). Adding a language = add its content, `npm run seed`, and it appears in the app's list automatically.
 
 Multi-language ready: the database separates *language to learn* (`words.language_code`) from *explanation language* (`word_translations.ui_lang`). Adding Spanish later = add rows + a word list, no code changes (see "Adding content").
+
+## Design
+One dark design (near-black, violet glow, purple -> pink gradient hero cards, rounded cards, floating pill tab bar, Ionicons). Colours and shared components live in `mobile/src/components/ui.tsx`.
 
 ## Run it locally
 
@@ -77,3 +80,15 @@ See `docs/STORE_RELEASE_CHECKLIST.md` (start there), `docs/MONETIZATION_SETUP.md
 * Icons / splash are Expo placeholders - replace `mobile/assets/*`.
 * Legal texts are well-structured **templates** that match what the app does; have a lawyer review them for your country and company before publishing.
 * Ads, purchases, consent forms and notifications were not run on a device here; the app was type-checked and bundled for Android and the backend is covered by automated tests.
+
+## Build an installable Android APK on Windows (no Expo account)
+Needs Android Studio + a **newer CMake** (Android Studio -> SDK Manager -> SDK Tools -> CMake 4.x): the CMake 3.22 that ships with the SDK cannot handle Windows' long paths.
+```powershell
+cd mobile
+$env:ANDROID_CMAKE_VERSION = "4.1.2"          # the installed CMake version
+npx expo prebuild --platform android --no-install
+cd android
+.gradlew.bat assembleRelease "-PreactNativeArchitectures=arm64-v8a"
+adb install -r appuildoutputsapkeleaseapp-release.apk
+```
+With the phone on USB run `adb reverse tcp:3000 tcp:3000` and keep the backend running (the debug build talks to `localhost:3000`).

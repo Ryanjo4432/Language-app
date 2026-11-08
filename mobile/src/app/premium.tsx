@@ -62,7 +62,7 @@ export default function Premium() {
         <Card style={{ marginTop: 24 }}>
           {['No ads - ever', 'One-time purchase, no subscription', 'Works on all your devices with the same store account', 'Supports the development of new languages'].map((f) => (
             <Row key={f} style={{ marginVertical: 6, alignItems: 'flex-start' }}>
-              <T style={{ color: '#1f9d55', marginRight: 10 }} weight="800">✓</T>
+              <T style={{ color: '#34D399', marginRight: 10 }} weight="800">✓</T>
               <T style={{ flex: 1 }}>{f}</T>
             </Row>
           ))}

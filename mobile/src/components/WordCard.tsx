@@ -1,51 +1,63 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../lib/app-context';
 import { Word, displayWord } from '../lib/content';
 import { speakText } from '../lib/speech';
-import { Card, LevelBadge, Row, T, useTheme } from './ui';
+import { Card, GradientCard, LevelBadge, Row, T, theme } from './ui';
 
 export function speak(text: string) {
   void speakText(text);
 }
 
-/** The full lesson for one word: word + explanations in German and the user's language + 5 level-ranked examples. */
+const SoftWhite = 'rgba(255,255,255,0.88)';
+
+/** The full lesson for one word: word + explanations in the learned language and the user's language + 5 level-ranked examples. */
 export function WordCard({ word }: { word: Word }) {
-  const t = useTheme();
   const { learningNative } = useApp();
   return (
     <View>
-      <Card style={{ marginBottom: 14 }}>
+      <GradientCard style={{ marginBottom: 14 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <LevelBadge level={word.level} />
-          <T muted size={13}>{word.pos}</T>
+          <View style={{ backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
+            <T size={12} weight="800">{word.level}</T>
+          </View>
+          <T size={13} weight="600" style={{ color: SoftWhite }}>{word.pos}</T>
         </Row>
-        <Row style={{ marginTop: 10 }}>
-          <T size={34} weight="800" style={{ flexShrink: 1 }} accessibilityRole="header">{displayWord(word)}</T>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Pronounce ${word.lemma}`} onPress={() => speak(displayWord(word))} hitSlop={12} style={{ marginLeft: 12 }}>
-            <T size={26}>🔊</T>
+        <Row style={{ marginTop: 16, justifyContent: 'space-between' }}>
+          <T size={38} weight="800" style={{ flexShrink: 1 }} accessibilityRole="header">{displayWord(word)}</T>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Pronounce ${word.lemma}`}
+            onPress={() => speak(displayWord(word))}
+            hitSlop={10}
+            style={({ pressed }) => ({ width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center', marginLeft: 12, opacity: pressed ? 0.7 : 1 })}
+          >
+            <Ionicons name="volume-high" size={24} color="#fff" />
           </Pressable>
         </Row>
-        <T size={20} weight="600" style={{ marginTop: 6, color: t.primary }}>{word.translation}</T>
+        <T size={21} weight="600" style={{ marginTop: 6, color: '#fff' }}>{word.translation}</T>
+      </GradientCard>
 
-        <View style={{ height: 1, backgroundColor: t.border, marginVertical: 14 }} />
-        <T muted size={12} weight="700">{learningNative.toUpperCase()}</T>
-        <T size={16} style={{ marginTop: 2 }}>{word.definition}</T>
-        <T muted size={12} weight="700" style={{ marginTop: 12 }}>YOUR LANGUAGE</T>
-        <T size={16} style={{ marginTop: 2 }}>{word.definitionUi}</T>
+      <Card style={{ marginBottom: 18 }}>
+        <T muted size={12} weight="800" style={{ letterSpacing: 1 }}>{learningNative.toUpperCase()}</T>
+        <T size={16} style={{ marginTop: 4, lineHeight: 23 }}>{word.definition}</T>
+        <View style={{ height: 1, backgroundColor: theme.border, marginVertical: 14 }} />
+        <T muted size={12} weight="800" style={{ letterSpacing: 1 }}>YOUR LANGUAGE</T>
+        <T size={16} style={{ marginTop: 4, lineHeight: 23 }}>{word.definitionUi}</T>
       </Card>
 
-      <T weight="700" size={17} style={{ marginBottom: 8 }}>Examples</T>
+      <T weight="800" size={18} style={{ marginBottom: 10 }}>Examples</T>
       {word.sentences.map((s, i) => (
-        <Card key={i} style={{ marginBottom: 10, padding: 14 }}>
-          <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+        <Card key={i} style={{ marginBottom: 10, padding: 16, borderRadius: 20 }}>
+          <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
             <LevelBadge level={s.level} />
             <Pressable accessibilityRole="button" accessibilityLabel="Listen to sentence" onPress={() => speak(s.text)} hitSlop={12}>
-              <T size={18}>🔊</T>
+              <Ionicons name="volume-medium" size={22} color={theme.muted} />
             </Pressable>
           </Row>
-          <T size={17}>{s.text}</T>
-          {s.translation ? <T muted size={15} style={{ marginTop: 4 }}>{s.translation}</T> : null}
+          <T size={17} style={{ lineHeight: 25 }}>{s.text}</T>
+          {s.translation ? <T muted size={15} style={{ marginTop: 6, lineHeight: 21 }}>{s.translation}</T> : null}
         </Card>
       ))}
     </View>

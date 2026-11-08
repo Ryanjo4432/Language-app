@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { KnownLanguagePicker, LearnLanguagePicker } from '../components/LanguagePickers';
-import { Button, Row, Screen, T } from '../components/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { Button, IconButton, Row, Screen, T, theme } from '../components/ui';
 import { useApp } from '../lib/app-context';
 
 /**
@@ -37,9 +38,9 @@ export default function ChangeLanguage() {
   return (
     <Screen edges={['top', 'bottom']}>
       <Row style={{ padding: 16, paddingBottom: 0 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} hitSlop={14} disabled={installing}>
-          <T size={26}>✕</T>
-        </Pressable>
+        <IconButton label="Close" onPress={() => !installing && router.back()}>
+          <Ionicons name="close" size={22} color={theme.text} />
+        </IconButton>
       </Row>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
         {step === 'known' ? (

@@ -6,11 +6,12 @@ export interface Cue {
   text: string; // lines separated by \n
 }
 
-const TIME = /(\d{1,2}):(\d{2}):(\d{2})(?:[,.](\d{1,3}))?/;
+// hours are optional (WebVTT allows mm:ss.mmm)
+const TIME = /(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[,.](\d{1,3}))?/;
 
 function toSeconds(m: RegExpMatchArray): number {
   const ms = m[4] ? Number(m[4].padEnd(3, '0')) : 0;
-  return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + ms / 1000;
+  return Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) + ms / 1000;
 }
 
 function cleanText(s: string): string {
@@ -21,6 +22,7 @@ function cleanText(s: string): string {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
+    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
     .replace(/&amp;/g, '&')
     .split('\n')
     .map((l) => l.trim())
@@ -28,7 +30,11 @@ function cleanText(s: string): string {
     .join('\n');
 }
 
-/** Parses an SRT file (tolerates BOM, CRLF, missing index lines, "." instead of "," in times, tags). */
+export function cleanCueText(s: string): string {
+  return cleanText(s);
+}
+
+/** Parses SRT and WebVTT (tolerates BOM, CRLF, missing index lines, "." instead of "," in times, cue settings, tags). */
 export function parseSrt(input: string): Cue[] {
   const text = input.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
   const cues: Cue[] = [];

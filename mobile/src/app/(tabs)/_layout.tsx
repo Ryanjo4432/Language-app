@@ -1,24 +1,46 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { ColorValue, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { useTheme } from '../../components/ui';
+import { theme } from '../../components/ui';
 
-const icon = (e: string) => () => <Text style={{ fontSize: 22 }}>{e}</Text>;
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+const icon = (on: IconName, off: IconName) =>
+  function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
+    return <Ionicons name={focused ? on : off} size={25} color={color as string} />;
+  };
 
+/** Floating pill tab bar. Screens keep ~110px of bottom padding so nothing hides behind it. */
 export default function TabsLayout() {
-  const t = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: t.primary,
-        tabBarInactiveTintColor: t.muted,
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.border },
+        tabBarActiveTintColor: '#fff',
+        tabBarInactiveTintColor: theme.muted,
+        tabBarShowLabel: false,
+        tabBarStyle: {
+          position: 'absolute',
+          left: 28,
+          right: 28,
+          bottom: 22,
+          height: 64,
+          borderRadius: 32,
+          backgroundColor: theme.card,
+          borderTopWidth: 0,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: theme.border,
+          elevation: 12,
+          paddingBottom: 0,
+          paddingTop: 0,
+        },
+        tabBarItemStyle: { height: 64, justifyContent: 'center' },
+        sceneStyle: { backgroundColor: theme.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('📖') }} />
-      <Tabs.Screen name="weeks" options={{ title: 'Weeks', tabBarIcon: icon('🗂️') }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('⚙️') }} />
+      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('flame', 'flame-outline') }} />
+      <Tabs.Screen name="weeks" options={{ title: 'Weeks', tabBarIcon: icon('albums', 'albums-outline') }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('settings', 'settings-outline') }} />
     </Tabs>
   );
 }

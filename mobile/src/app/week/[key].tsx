@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { WordCard } from '../../components/WordCard';
-import { Button, Card, LevelBadge, Row, Screen, T } from '../../components/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { Button, Card, IconButton, LevelBadge, Row, Screen, T, theme } from '../../components/ui';
 import { Word, displayWord } from '../../lib/content';
 import { getWeekWords } from '../../lib/learning';
 import { weekDates, weekTitle } from '../../lib/time';
@@ -20,9 +21,9 @@ export default function WeekDetail() {
   return (
     <Screen edges={['top', 'bottom']}>
       <Row style={{ padding: 16, paddingBottom: 4 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={14}>
-          <T size={28}>‹</T>
-        </Pressable>
+        <IconButton label="Back" onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={22} color={theme.text} />
+        </IconButton>
         <View style={{ marginLeft: 12 }}>
           <T size={22} weight="800">{key ? weekTitle(key) : ''}</T>
           <T muted size={14}>{key ? weekDates(key) : ''} · {words.length} words</T>

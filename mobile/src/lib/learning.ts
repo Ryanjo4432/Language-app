@@ -144,3 +144,28 @@ export async function learnedTotal(): Promise<number> {
   // only words of the installed language pack (progress of other languages is kept but not counted)
   return (await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) as n FROM learned l JOIN words w ON w.id = l.word_id'))?.n ?? 0;
 }
+
+export interface Stats {
+  total: number;
+  streak: number; // consecutive days with finished lessons (today may still be open)
+  week: { label: string; done: boolean; today: boolean }[]; // Monday .. Sunday of the current week
+}
+
+export async function getStats(): Promise<Stats> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ learned_at: string }>('SELECT l.learned_at FROM learned l JOIN words w ON w.id = l.word_id');
+  const days = new Set(rows.map((r) => todayKey(new Date(r.learned_at))));
+  const now = new Date();
+  const dayMs = 86400000;
+  const keyBack = (n: number) => todayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n));
+  let streak = 0;
+  for (let i = days.has(keyBack(0)) ? 0 : 1; days.has(keyBack(i)); i++) streak++;
+  const sinceMonday = (now.getDay() + 6) % 7;
+  const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const week = labels.map((label, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - sinceMonday + i);
+    return { label, done: days.has(todayKey(d)), today: i === sinceMonday };
+  });
+  void dayMs;
+  return { total: rows.length, streak, week };
+}

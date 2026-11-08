@@ -1,85 +1,162 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, TextProps, View, ViewStyle, useColorScheme } from 'react-native';
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, TextProps, View, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const light = {
-  bg: '#f6f7fb', card: '#ffffff', text: '#161a23', muted: '#667085', border: '#e3e6ee',
-  primary: '#2f6fed', primaryText: '#ffffff', good: '#1f9d55', goodBg: '#e3f6ea', bad: '#d64545', badBg: '#fde8e8',
-  chip: '#eef1f8', gold: '#f5a524',
+// One dark, calm design: near-black background, soft violet glow, purple -> pink gradient for the important things,
+// big rounded cards with hairline borders.
+export const theme = {
+  bg: '#0C0A12',
+  card: '#16131F',
+  surface2: '#201C2D',
+  chip: '#221E31',
+  text: '#F6F3FC',
+  muted: '#9C95B0',
+  border: 'rgba(255,255,255,0.09)',
+  primary: '#A855F7',
+  primaryText: '#FFFFFF',
+  good: '#34D399',
+  goodBg: 'rgba(52,211,153,0.14)',
+  bad: '#FB7185',
+  badBg: 'rgba(251,113,133,0.14)',
+  gold: '#FBBF24',
+  tint: 'rgba(168,85,247,0.2)',
+  gradient: ['#7C3AED', '#C026D3', '#F472B6'] as const,
+  gradientSoft: ['rgba(124,58,237,0.42)', 'rgba(192,38,211,0.22)', 'rgba(244,114,182,0.14)'] as const,
 };
-const dark: typeof light = {
-  bg: '#0e1117', card: '#171b24', text: '#eef1f7', muted: '#9aa4b5', border: '#2a303d',
-  primary: '#5b8cff', primaryText: '#0e1117', good: '#4cc380', goodBg: '#14301f', bad: '#ff7676', badBg: '#3a1a1a',
-  chip: '#222836', gold: '#f5b544',
-};
-export type Theme = typeof light;
-export const useTheme = (): Theme => (useColorScheme() === 'dark' ? dark : light);
+export type Theme = typeof theme;
+export const useTheme = (): Theme => theme;
 
 export function Screen({ children, edges = ['top'], style }: { children: React.ReactNode; edges?: ('top' | 'bottom' | 'left' | 'right')[]; style?: StyleProp<ViewStyle> }) {
-  const t = useTheme();
   return (
-    <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: t.bg }, style]}>
+    <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: theme.bg }, style]}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={['rgba(124,58,237,0.30)', 'rgba(192,38,211,0.08)', 'rgba(12,10,18,0)']}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 360 }}
+      />
       {children}
     </SafeAreaView>
   );
 }
 
 export function T({ children, style, size = 16, weight = '400', muted, ...rest }: TextProps & { size?: number; weight?: '400' | '500' | '600' | '700' | '800'; muted?: boolean }) {
-  const t = useTheme();
   return (
-    <Text {...rest} style={[{ color: muted ? t.muted : t.text, fontSize: size, fontWeight: weight }, style]}>
+    <Text {...rest} style={[{ color: muted ? theme.muted : theme.text, fontSize: size, fontWeight: weight }, style]}>
       {children}
     </Text>
   );
 }
 
 export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  const t = useTheme();
-  return <View style={[{ backgroundColor: t.card, borderRadius: 16, padding: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: t.border }, style]}>{children}</View>;
+  return (
+    <View style={[{ backgroundColor: theme.card, borderRadius: 24, padding: 18, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border }, style]}>{children}</View>
+  );
+}
+
+/** Hero card with the purple -> pink gradient. */
+export function GradientCard({ children, style, soft }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; soft?: boolean }) {
+  return (
+    <LinearGradient
+      colors={soft ? theme.gradientSoft : theme.gradient}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={[{ borderRadius: 28, padding: 22, overflow: 'hidden', borderWidth: soft ? StyleSheet.hairlineWidth : 0, borderColor: theme.border }, style]}
+    >
+      {children}
+    </LinearGradient>
+  );
 }
 
 export function Button({
-  title, onPress, variant = 'primary', disabled, loading, style,
-}: { title: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle> }) {
-  const t = useTheme();
-  const bg = variant === 'primary' ? t.primary : variant === 'danger' ? t.bad : variant === 'secondary' ? t.chip : 'transparent';
-  const color = variant === 'primary' ? t.primaryText : variant === 'danger' ? '#fff' : variant === 'secondary' ? t.text : t.primary;
+  title, onPress, variant = 'primary', disabled, loading, style, small,
+}: { title: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'light'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; small?: boolean }) {
+  const color = variant === 'light' ? '#5B21B6' : variant === 'ghost' ? theme.primary : variant === 'danger' ? '#FFD5DB' : theme.text;
+  const base: ViewStyle = {
+    minHeight: small ? 40 : 54,
+    paddingHorizontal: small ? 16 : 22,
+    borderRadius: small ? 14 : 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  };
+  const bg =
+    variant === 'secondary' ? { backgroundColor: theme.surface2, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border }
+    : variant === 'danger' ? { backgroundColor: theme.badBg, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(251,113,133,0.4)' }
+    : variant === 'light' ? { backgroundColor: '#FFFFFF' }
+    : variant === 'ghost' ? { backgroundColor: 'transparent' }
+    : {};
+  const label = loading ? <ActivityIndicator color={variant === 'primary' ? '#fff' : color} /> : <Text style={{ color: variant === 'primary' ? '#fff' : color, fontSize: small ? 15 : 17, fontWeight: '700' }}>{title}</Text>;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
       disabled={disabled || loading}
       onPress={onPress}
-      style={({ pressed }) => [
-        { backgroundColor: bg, paddingVertical: 14, paddingHorizontal: 20, borderRadius: 14, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : pressed ? 0.8 : 1, minHeight: 50 },
-        style,
-      ]}
+      style={({ pressed }) => [base, bg, { opacity: disabled ? 0.45 : pressed ? 0.85 : 1 }, style]}
     >
-      {loading ? <ActivityIndicator color={color} /> : <Text style={{ color, fontSize: 17, fontWeight: '700' }}>{title}</Text>}
+      {variant === 'primary' ? (
+        <LinearGradient colors={['#7C3AED', '#C026D3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      ) : null}
+      {label}
     </Pressable>
   );
 }
 
 export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress?: () => void }) {
-  const t = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
-      style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999, backgroundColor: selected ? t.primary : t.chip, marginRight: 8, marginBottom: 8 }}
+      style={{
+        paddingVertical: 10,
+        paddingHorizontal: 16,
+        borderRadius: 999,
+        backgroundColor: selected ? theme.tint : theme.chip,
+        borderWidth: 1,
+        borderColor: selected ? theme.primary : 'transparent',
+        marginRight: 8,
+        marginBottom: 8,
+      }}
     >
-      <Text style={{ color: selected ? t.primaryText : t.text, fontWeight: '600', fontSize: 15 }}>{label}</Text>
+      <Text style={{ color: selected ? '#fff' : theme.muted, fontWeight: '700', fontSize: 15 }}>{label}</Text>
     </Pressable>
   );
 }
 
 export function LevelBadge({ level }: { level: string }) {
-  const t = useTheme();
   return (
-    <View style={{ backgroundColor: t.chip, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' }}>
-      <Text style={{ color: t.primary, fontWeight: '800', fontSize: 12 }}>{level}</Text>
+    <View style={{ borderColor: 'rgba(168,85,247,0.55)', borderWidth: 1, backgroundColor: 'rgba(168,85,247,0.12)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' }}>
+      <Text style={{ color: '#D8B4FE', fontWeight: '800', fontSize: 12 }}>{level}</Text>
     </View>
+  );
+}
+
+export function ProgressBar({ value, style }: { value: number; style?: StyleProp<ViewStyle> }) {
+  const pct = Math.max(0, Math.min(1, value));
+  return (
+    <View style={[{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.16)', overflow: 'hidden' }, style]}>
+      <View style={{ width: `${pct * 100}%`, height: 8, borderRadius: 4, backgroundColor: '#fff' }} />
+    </View>
+  );
+}
+
+/** Round bordered icon button (back / close / bell), like in the reference design. */
+export function IconButton({ children, onPress, label, size = 44 }: { children: React.ReactNode; onPress: () => void; label: string; size?: number }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={10}
+      style={({ pressed }) => ({
+        width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: theme.card, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border, opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      {children}
+    </Pressable>
   );
 }
 
@@ -90,7 +167,7 @@ export function Row({ children, style }: { children: React.ReactNode; style?: St
 export function Loading({ text }: { text?: string }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <ActivityIndicator size="large" />
+      <ActivityIndicator size="large" color={theme.primary} />
       {text ? <T muted style={{ marginTop: 12, textAlign: 'center' }}>{text}</T> : null}
     </View>
   );

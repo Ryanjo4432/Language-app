@@ -3,7 +3,7 @@ import { Alert, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { KnownLanguagePicker, LearnLanguagePicker } from '../components/LanguagePickers';
-import { Button, Chip, Screen, T } from '../components/ui';
+import { Button, Chip, Screen, T, theme } from '../components/ui';
 import { useApp } from '../lib/app-context';
 import { DAILY_GOALS, LEGAL, LEVELS } from '../lib/config';
 
@@ -35,7 +35,11 @@ export default function Onboarding() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
-        <T muted weight="700" size={13} style={{ marginTop: 8 }}>STEP {step} OF 3</T>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+          {[1, 2, 3].map((i) => (
+            <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= step ? theme.primary : 'rgba(255,255,255,0.12)' }} />
+          ))}
+        </View>
 
         {step === 1 ? (
           <>

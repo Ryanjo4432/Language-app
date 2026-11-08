@@ -19,7 +19,7 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/icon.png',
   scheme: 'lexi',
-  userInterfaceStyle: 'automatic',
+  userInterfaceStyle: 'dark', // the app has one dark design
   ios: {
     bundleIdentifier: BUNDLE_ID,
     supportsTablet: false, // phone-only for v1 (no iPad screenshots / tablet layouts needed). Set true after testing on iPad.
