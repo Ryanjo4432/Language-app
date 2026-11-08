@@ -1,0 +1,38 @@
+{
+  "name": "lexi-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "migrate": "tsx src/db/migrate-cli.ts",
+    "seed": "tsx src/seed/seed.ts",
+    "premium": "tsx scripts/premium.ts",
+    "users": "tsx scripts/users.ts",
+    "packs:build": "tsx scripts/packs-build.ts",
+    "content:validate": "tsx scripts/content/validate.ts",
+    "content:import": "tsx scripts/content/import-csv.ts",
+    "content:stats": "tsx scripts/content/stats.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.15",
+    "@fastify/compress": "^9.3.0",
+    "@fastify/cors": "^11.4.1",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/jwt": "^10.2.7",
+    "@fastify/rate-limit": "^11.2.2",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

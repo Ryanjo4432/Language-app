@@ -1,0 +1,146 @@
+import { api } from './api';
+import { LEVELS } from './config';
+import { Word, rowToWord } from './content';
+import { getDb } from './db';
+import { isoWeekKey, todayKey } from './time';
+
+export interface TodaySession {
+  words: Word[];
+  index: number;
+  completed: boolean;
+}
+
+async function wordsByIds(ids: number[]): Promise<Word[]> {
+  if (!ids.length) return [];
+  const db = await getDb();
+  const rows = await db.getAllAsync<any>(`SELECT * FROM words WHERE id IN (${ids.map(() => '?').join(',')})`, ...ids);
+  const map = new Map(rows.map((r) => [r.id, rowToWord(r)]));
+  return ids.map((id) => map.get(id)).filter((w): w is Word => !!w);
+}
+
+/** Today's word list. Built once per day from the next unlearned words (starting at the user's level). */
+export async function getTodaySession(goal: number, startLevel: string): Promise<TodaySession> {
+  const db = await getDb();
+  const day = todayKey();
+  const existing = await db.getFirstAsync<{ word_ids: string; idx: number; completed: number }>('SELECT * FROM session WHERE day = ?', day);
+  if (existing) {
+    return { words: await wordsByIds(JSON.parse(existing.word_ids)), index: existing.idx, completed: !!existing.completed };
+  }
+  // yesterday's unfinished lists are dropped; their words were never marked learned
+  await db.runAsync('DELETE FROM session WHERE day <> ?', day);
+  const startIdx = Math.max(0, LEVELS.indexOf(startLevel as (typeof LEVELS)[number]));
+  const rows = await db.getAllAsync<any>(
+    `SELECT * FROM words WHERE level_idx >= ? AND id NOT IN (SELECT word_id FROM learned) ORDER BY level_idx, rank LIMIT ?`,
+    startIdx,
+    goal,
+  );
+  const words = rows.map(rowToWord);
+  if (words.length) {
+    await db.runAsync('INSERT INTO session (day, word_ids, idx, completed) VALUES (?,?,0,0)', day, JSON.stringify(words.map((w) => w.id)));
+  }
+  return { words, index: 0, completed: false };
+}
+
+export async function saveSessionIndex(index: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE session SET idx = ? WHERE day = ?', index, todayKey());
+}
+
+/** After the last word: the words join this week's collection. */
+export async function completeSession(words: Word[]): Promise<void> {
+  const db = await getDb();
+  const now = new Date();
+  const week = isoWeekKey(now);
+  await db.withTransactionAsync(async () => {
+    for (const w of words) {
+      await db.runAsync('INSERT OR IGNORE INTO learned (word_id, learned_at, week_key, synced) VALUES (?,?,?,0)', w.id, now.toISOString(), week);
+    }
+    await db.runAsync('UPDATE session SET completed = 1, idx = ? WHERE day = ?', words.length, todayKey());
+  });
+  void syncLearned();
+}
+
+/** Best-effort backup of progress to the server. */
+export async function syncLearned(): Promise<void> {
+  try {
+    const db = await getDb();
+    const rows = await db.getAllAsync<{ word_id: number; learned_at: string; week_key: string }>(
+      'SELECT word_id, learned_at, week_key FROM learned WHERE synced = 0 LIMIT 500',
+    );
+    if (!rows.length) return;
+    await api.pushLearned(rows.map((r) => ({ wordId: r.word_id, learnedAt: r.learned_at, weekKey: r.week_key })));
+    await db.runAsync(`UPDATE learned SET synced = 1 WHERE word_id IN (${rows.map(() => '?').join(',')})`, ...rows.map((r) => r.word_id));
+  } catch {
+    /* offline: will retry next time */
+  }
+}
+
+/** After a reinstall: bring the progress back from the server (only when the device has none). */
+export async function restoreProgressIfEmpty(): Promise<void> {
+  try {
+    const db = await getDb();
+    const n = (await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) as n FROM learned'))?.n ?? 0;
+    if (n > 0) return;
+    const items = await api.pullLearned();
+    await db.withTransactionAsync(async () => {
+      for (const i of items) {
+        await db.runAsync('INSERT OR IGNORE INTO learned (word_id, learned_at, week_key, synced) VALUES (?,?,?,1)', i.wordId, i.learnedAt, i.weekKey);
+      }
+    });
+  } catch {
+    /* ignore */
+  }
+}
+
+export interface WeekSummary {
+  weekKey: string;
+  count: number;
+}
+
+export async function getWeeks(): Promise<WeekSummary[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ week_key: string; c: number }>(
+    // only words that still exist in the local content
+    `SELECT l.week_key, COUNT(*) AS c FROM learned l JOIN words w ON w.id = l.word_id GROUP BY l.week_key ORDER BY l.week_key DESC`,
+  );
+  return rows.map((r) => ({ weekKey: r.week_key, count: r.c }));
+}
+
+export async function getWeekWords(weekKey: string): Promise<Word[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<any>(
+    `SELECT w.* FROM learned l JOIN words w ON w.id = l.word_id WHERE l.week_key = ? ORDER BY l.learned_at, w.rank`,
+    weekKey,
+  );
+  return rows.map(rowToWord);
+}
+
+export async function getAllLearnedWords(): Promise<Word[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<any>('SELECT w.* FROM learned l JOIN words w ON w.id = l.word_id ORDER BY l.learned_at DESC');
+  return rows.map(rowToWord);
+}
+
+export async function getDistractors(word: Word, count: number, exclude: number[]): Promise<Word[]> {
+  const db = await getDb();
+  const ex = [word.id, ...exclude];
+  const ph = ex.map(() => '?').join(',');
+  const same = await db.getAllAsync<any>(`SELECT * FROM words WHERE pos = ? AND id NOT IN (${ph}) ORDER BY RANDOM() LIMIT ?`, word.pos, ...ex, count);
+  const out = same.map(rowToWord);
+  if (out.length < count) {
+    const ex2 = [...ex, ...out.map((w) => w.id)];
+    const more = await db.getAllAsync<any>(
+      `SELECT * FROM words WHERE id NOT IN (${ex2.map(() => '?').join(',')}) ORDER BY RANDOM() LIMIT ?`,
+      ...ex2,
+      count - out.length,
+    );
+    out.push(...more.map(rowToWord));
+  }
+  return out;
+}
+
+export async function learnedTotal(): Promise<number> {
+  const db = await getDb();
+  // only words of the installed language pack (progress of other languages is kept but not counted)
+  return (await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) as n FROM learned l JOIN words w ON w.id = l.word_id'))?.n ?? 0;
+}

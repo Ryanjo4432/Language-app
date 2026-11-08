@@ -1,0 +1,79 @@
+# Lexi - language learning app (v1: German)
+
+Working title **Lexi** (change it in `mobile/app.config.ts` and `backend/.env`).
+
+```
+Language apps/
+├── backend/   Node.js + Fastify + PostgreSQL API, content, legal pages, purchase webhook
+├── mobile/    React Native + Expo (TypeScript) app for Android + iOS
+└── docs/      Store release checklist, privacy declarations, monetization setup, store listing text
+```
+
+## What v1 does
+
+1. Onboarding: **(1) primary language** (defaults to the phone language) -> **(2) language to learn**, chosen from the language packs that exist on the server, never including the primary language -> **(3) level and 10 / 20 / 30 words per day** -> the app downloads the **language pack: one single file with the whole course** (all levels, all words, all example sentences). Languages can be changed later in Settings.
+2. Daily lesson: each new word with the German explanation, the explanation in the user's language, pronunciation (text-to-speech) and **5 example sentences ranked A1 → C2** (each with a translation).
+3. After the last word the words are added to the **week collection** (ISO week). Weeks can be reviewed and replayed any time.
+4. **Guess-the-word flashcards** for one week or for all learned words.
+5. **Watch with subtitles**: pick a video from the phone and its `.srt` file; the current subtitle is shown under the video, every word is tappable (words that are in your course are blue). Tapping pauses the video and opens the word card (explanations + 5 sentences) in a panel - below the video on phones, at the side on tablets/landscape. Forms like "Häuser" or "ging" are mapped to their dictionary word via the pack's forms list. Includes a ±0.5 s subtitle sync control. Everything stays on the device.
+6. Free users get a full-screen **ad after every 10 new words**. A **one-time Premium purchase** removes ads.
+7. Offline-first: the pack is stored in SQLite on the phone, so lessons, weeks and games work without internet; progress is backed up to the server. On every start the app checks (one tiny request) whether the server has a newer pack and updates it silently.
+8. Store requirements built in: privacy policy / terms / account-deletion / support pages, in-app account deletion, restore purchases, ad consent (Google UMP) + iOS App Tracking Transparency, privacy manifest settings.
+
+Language packs are served by `GET /v1/packs?known=<primary>` (list) and `GET /v1/packs/<language>?known=<primary>` (the single gzip file, with ETag). The backend builds each file once from the database and caches it in `backend/data/packs/` (`npm run packs:build` pre-builds them at deploy time). Adding a language = add its content, `npm run seed`, and it appears in the app's list automatically.
+
+Multi-language ready: the database separates *language to learn* (`words.language_code`) from *explanation language* (`word_translations.ui_lang`). Adding Spanish later = add rows + a word list, no code changes (see "Adding content").
+
+## Run it locally
+
+### 1. Backend
+```bash
+cd backend
+npm install
+cp .env.example .env        # already done once for you
+npm run dev                 # http://localhost:3000  (embedded Postgres, auto-migrated + seeded with the 30 German words)
+npm test                    # 8 API tests
+```
+Open http://localhost:3000/privacy to see the legal pages. For a *real* Postgres: `docker compose up -d db`, then set `DATABASE_URL=postgres://lexi:lexi@localhost:5432/lexi` and `PGSSL=disable` in `.env`.
+
+### 2. Mobile
+```bash
+cd mobile
+npm install
+cp .env.example .env        # set EXPO_PUBLIC_API_URL to http://<your PC LAN IP>:3000 for a real phone
+npx expo start
+```
+* Core features (learning, weeks, game, settings) run in **Expo Go** if it supports SDK 58. Ads and purchases are native modules, so there they are simply skipped.
+* To test ads (always Google *test* ads in dev), purchases and consent forms you need a **development build**: `npx eas-cli@latest build --profile development --platform android` (works from Windows; iOS builds also run in Expo's cloud, no Mac needed, but need an Apple Developer account).
+
+## Make yourself Premium (testing)
+
+Where: table **`users`**, column **`is_premium`** (boolean). It is documented in `backend/src/db/migrations/001_init.sql` and ready-to-run SQL is in **`backend/db/manual-premium.sql`**.
+
+1. In the app: **Settings → Account → tap the Account ID** to copy it.
+2. Pick one:
+   * **SQL** (psql / pgAdmin / DBeaver / Railway or Supabase SQL editor):
+     `update users set is_premium = true, premium_source = 'manual' where id = '<ACCOUNT ID>';`
+   * **Command line** (dev server may be running): `cd backend && npm run premium -- <ACCOUNT ID> on` (`off` to undo; `npm run users` lists users).
+   * **HTTP**: `curl -X POST http://localhost:3000/v1/admin/users/<ACCOUNT ID>/premium -H "x-admin-token: <ADMIN_TOKEN>" -H "content-type: application/json" -d '{"premium":true}'`
+3. In the app pull down on **Today** (or put the app in the background and reopen it). The "PREMIUM" badge appears and ads stop.
+
+`premium_source = 'manual'` rows are never revoked by purchase webhooks. In production leave `ADMIN_TOKEN` empty to disable the HTTP admin endpoints.
+
+## Adding content (more words / more languages)
+
+* **Content is prebuilt, no AI involved.** The course lives in plain JSON files in `backend/src/seed/data/` (`de.words.json` now has **30 words**, each with a German explanation, an English explanation and 5 sentences A1 -> C2 with translations). To add words: edit/add a JSON file, or import a spreadsheet (`npm run content:import`), then `npm run content:validate && npm run seed`. Full guide: `docs/CONTENT_GUIDE.md`.
+* New language to learn (e.g. Spanish): add it to `languages.json` with `"learnable": true`, generate `es.words.json`, and add a language picker in onboarding (`LEARNING_LANG` in `mobile/src/lib/config.ts` is the only hard-coded spot).
+* Sentences use the levels A1, A2, B1, B2, C2 by default (5 sentences spanning the full scale); the level of each sentence is just a column, so you can change this.
+
+## Deploying
+
+See `docs/STORE_RELEASE_CHECKLIST.md` (start there), `docs/MONETIZATION_SETUP.md`, `docs/PRIVACY_DECLARATIONS.md`, `docs/STORE_LISTING.md`.
+
+## Known limits of this v1
+
+* Only **30 German words** are included for now (enough to test 10 / 20 / 30 words per day; with fewer words left than the daily goal the app serves what is left). Add the rest of the vocabulary with the content guide.
+* UI strings are English only (the *explanations* follow the user's language). Localising the interface is a separate step.
+* Icons / splash are Expo placeholders - replace `mobile/assets/*`.
+* Legal texts are well-structured **templates** that match what the app does; have a lawyer review them for your country and company before publishing.
+* Ads, purchases, consent forms and notifications were not run on a device here; the app was type-checked and bundled for Android and the backend is covered by automated tests.

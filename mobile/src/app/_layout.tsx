@@ -1,0 +1,33 @@
+import React, { useEffect } from 'react';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppProvider, useApp } from '../lib/app-context';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+function Navigator() {
+  const { ready } = useApp();
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  if (!ready) return null;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="premium" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="language" options={{ presentation: 'modal' }} />
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <AppProvider>
+        <StatusBar style="auto" />
+        <Navigator />
+      </AppProvider>
+    </SafeAreaProvider>
+  );
+}

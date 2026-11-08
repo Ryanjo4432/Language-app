@@ -1,0 +1,27 @@
+# dependencies / build output
+node_modules/
+dist/
+build/
+.expo/
+web-build/
+*.log
+.DS_Store
+
+# secrets and local config - never commit
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+play-service-account.json
+
+# local databases and generated packs (rebuilt by `npm run dev` / `npm run packs:build`)
+backend/data/
+
+# generated native projects (recreated by `npx expo prebuild`)
+mobile/android/
+mobile/ios/

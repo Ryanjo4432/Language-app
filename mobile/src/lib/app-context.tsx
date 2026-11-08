@@ -1,0 +1,308 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { getLocales } from 'expo-localization';
+import { ApiError, ApiUser, api, getToken, setToken } from './api';
+import { startAds } from './ads';
+import { FALLBACK_UI_LANGUAGES } from './config';
+import { InstalledPack, countWords, getInstalledPack, installPack, packUpdateAvailable } from './content';
+import { kvGet, kvSet, wipeLocalData } from './db';
+import { restoreProgressIfEmpty, syncLearned } from './learning';
+import { initPurchases } from './purchases';
+import { disableDailyReminder, enableDailyReminder } from './reminders';
+import { setSpeechLanguage } from './speech';
+
+export interface Settings {
+  /** primary language = the language explanations and translations are shown in */
+  uiLang: string;
+  /** language being learned (null until the user picked one in the onboarding) */
+  learningLang: string | null;
+  startLevel: string;
+  dailyGoal: number;
+  onboarded: boolean;
+  reminderOn: boolean;
+  reminderHour: number;
+}
+
+type ContentState = 'loading' | 'ready' | 'error';
+
+interface Ctx {
+  ready: boolean;
+  settings: Settings;
+  user: ApiUser | null;
+  isPremium: boolean;
+  contentState: ContentState;
+  /** true while a language pack is being downloaded */
+  installing: boolean;
+  learningName: string; // e.g. "German"
+  learningNative: string; // e.g. "Deutsch"
+  updateSettings: (p: Partial<Omit<Settings, 'uiLang' | 'learningLang'>>) => Promise<{ reminderDenied?: boolean }>;
+  /** Downloads the pack for `learn` explained in `known`, then switches to it. Throws if the download fails (nothing changes). */
+  applyLanguages: (known: string, learn: string) => Promise<void>;
+  finishOnboarding: (p: { uiLang: string; learningLang: string; startLevel: string; dailyGoal: number }) => Promise<void>;
+  refreshUser: () => Promise<void>;
+  retryContent: () => Promise<void>;
+  markPremium: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
+}
+
+function deviceUiLang(): string {
+  const code = getLocales()[0]?.languageCode ?? 'en';
+  return FALLBACK_UI_LANGUAGES.some((l) => l.code === code) ? code : 'en';
+}
+
+const defaults = (): Settings => ({
+  uiLang: deviceUiLang(),
+  learningLang: null,
+  startLevel: 'A1',
+  dailyGoal: 10,
+  onboarded: false,
+  reminderOn: false,
+  reminderHour: 19,
+});
+
+const AppContext = createContext<Ctx>(null as unknown as Ctx);
+export const useApp = () => useContext(AppContext);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [settings, setSettings] = useState<Settings>(defaults);
+  const [user, setUser] = useState<ApiUser | null>(null);
+  const [isPremium, setIsPremium] = useState(false);
+  const [contentState, setContentState] = useState<ContentState>('loading');
+  const [installing, setInstalling] = useState(false);
+  const [pack, setPack] = useState<InstalledPack | null>(null);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const packRef = useRef(pack);
+  packRef.current = pack;
+  const lastRefresh = useRef(0);
+
+  const applyUser = useCallback(async (u: ApiUser) => {
+    setUser(u);
+    setIsPremium(u.isPremium);
+    await kvSet('user', JSON.stringify(u));
+    await kvSet('is_premium', u.isPremium ? '1' : '0');
+  }, []);
+
+  /** Returns the signed-in user, creating the anonymous account on first launch. Works offline with the cached user. */
+  const authenticate = useCallback(async (): Promise<ApiUser | null> => {
+    try {
+      if (await getToken()) return await api.me();
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 401)) {
+        const cached = await kvGet('user');
+        return cached ? (JSON.parse(cached) as ApiUser) : null; // offline
+      }
+      await setToken(null);
+    }
+    try {
+      return await api.signup(settingsRef.current.uiLang);
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const persist = useCallback(async (p: Partial<Settings>) => {
+    const next = { ...settingsRef.current, ...p };
+    settingsRef.current = next;
+    setSettings(next);
+    const writes: Promise<unknown>[] = [];
+    if (p.uiLang !== undefined) writes.push(kvSet('ui_lang', next.uiLang));
+    if (p.learningLang !== undefined && next.learningLang) writes.push(kvSet('learning_lang', next.learningLang));
+    if (p.startLevel !== undefined) writes.push(kvSet('start_level', next.startLevel));
+    if (p.dailyGoal !== undefined) writes.push(kvSet('daily_goal', String(next.dailyGoal)));
+    if (p.onboarded !== undefined) writes.push(kvSet('onboarded', next.onboarded ? '1' : '0'));
+    if (p.reminderOn !== undefined) writes.push(kvSet('reminder_on', next.reminderOn ? '1' : '0'));
+    if (p.reminderHour !== undefined) writes.push(kvSet('reminder_hour', String(next.reminderHour)));
+    await Promise.all(writes);
+  }, []);
+
+  // ---- bootstrap
+  useEffect(() => {
+    (async () => {
+      const d = defaults();
+      const [ui, learn, level, goal, onb, rem, remH, prem, installed] = await Promise.all([
+        kvGet('ui_lang'), kvGet('learning_lang'), kvGet('start_level'), kvGet('daily_goal'), kvGet('onboarded'),
+        kvGet('reminder_on'), kvGet('reminder_hour'), kvGet('is_premium'), getInstalledPack(),
+      ]);
+      const s: Settings = {
+        uiLang: ui ?? d.uiLang,
+        learningLang: learn,
+        startLevel: level ?? d.startLevel,
+        dailyGoal: goal ? Number(goal) : d.dailyGoal,
+        onboarded: onb === '1' && !!learn, // onboarding includes choosing the language to learn
+        reminderOn: rem === '1',
+        reminderHour: remH ? Number(remH) : d.reminderHour,
+      };
+      setSettings(s);
+      settingsRef.current = s;
+      setIsPremium(prem === '1');
+      setPack(installed);
+      if (s.learningLang) setSpeechLanguage(s.learningLang);
+      setReady(true);
+
+      const u = await authenticate();
+      if (u) await applyUser(u);
+
+      if (!s.onboarded || !s.learningLang) {
+        setContentState('ready');
+        return;
+      }
+      // returning user: make sure the pack is on the device, refresh it silently when the server has a newer one
+      try {
+        if ((await countWords()) === 0 || !installed) {
+          setContentState('loading');
+          setPack(await installPack(s.learningLang, s.uiLang));
+        } else if (await packUpdateAvailable(installed)) {
+          setPack(await installPack(installed.language, installed.known));
+        }
+        setContentState('ready');
+      } catch {
+        setContentState((await countWords()) > 0 ? 'ready' : 'error');
+      }
+      if (u) {
+        await restoreProgressIfEmpty();
+        void syncLearned();
+      }
+    })().catch(() => setReady(true));
+  }, [authenticate, applyUser]);
+
+  // ---- purchases + ads (only after onboarding, so the consent / tracking prompts do not cover the intro)
+  useEffect(() => {
+    if (!user || !settings.onboarded) return;
+    void initPurchases(user.id);
+  }, [user?.id, settings.onboarded]);
+
+  useEffect(() => {
+    if (!settings.onboarded || isPremium || !user) return;
+    const t = setTimeout(() => void startAds(), 1500);
+    return () => clearTimeout(t);
+  }, [settings.onboarded, isPremium, user?.id]);
+
+  const refreshUser = useCallback(async () => {
+    lastRefresh.current = Date.now();
+    try {
+      await applyUser(await api.me());
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        await setToken(null);
+        const u = await authenticate();
+        if (u) await applyUser(u);
+      }
+    }
+  }, [applyUser, authenticate]);
+
+  // re-read premium status when the app returns to the foreground (e.g. after a purchase or a manual DB change)
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active' && Date.now() - lastRefresh.current > 15000) void refreshUser();
+    });
+    return () => sub.remove();
+  }, [refreshUser]);
+
+  const learningName = pack?.name ?? '';
+  const learningNative = pack?.nativeName ?? '';
+
+  const updateSettings = useCallback<Ctx['updateSettings']>(
+    async (p) => {
+      await persist(p);
+      const next = settingsRef.current;
+      if (p.startLevel !== undefined || p.dailyGoal !== undefined) {
+        api.patchMe({ startLevel: next.startLevel as any, dailyGoal: next.dailyGoal as any }).catch(() => {});
+      }
+      let reminderDenied = false;
+      if (next.reminderOn && (p.reminderOn !== undefined || p.reminderHour !== undefined || p.dailyGoal !== undefined)) {
+        const ok = await enableDailyReminder(next.reminderHour, next.dailyGoal, packRef.current?.name ?? '');
+        if (!ok) {
+          reminderDenied = true;
+          await persist({ reminderOn: false });
+        }
+      } else if (p.reminderOn === false) {
+        await disableDailyReminder();
+      }
+      return { reminderDenied };
+    },
+    [persist],
+  );
+
+  const applyLanguages = useCallback<Ctx['applyLanguages']>(
+    async (known, learn) => {
+      if (known === learn) throw new Error('The language to learn must differ from your primary language.');
+      setInstalling(true);
+      setContentState('loading');
+      try {
+        const info = await installPack(learn, known); // throws => old course stays untouched
+        setPack(info);
+        await persist({ uiLang: known, learningLang: learn });
+        setSpeechLanguage(learn);
+        setContentState('ready');
+        api.patchMe({ uiLang: known, learningLang: learn }).catch(() => {});
+        if (settingsRef.current.reminderOn) void enableDailyReminder(settingsRef.current.reminderHour, settingsRef.current.dailyGoal, info.name).catch(() => {});
+      } catch (e) {
+        setContentState((await countWords()) > 0 ? 'ready' : 'error');
+        throw e;
+      } finally {
+        setInstalling(false);
+      }
+    },
+    [persist],
+  );
+
+  const finishOnboarding = useCallback<Ctx['finishOnboarding']>(
+    async (p) => {
+      await applyLanguages(p.uiLang, p.learningLang);
+      await updateSettings({ startLevel: p.startLevel, dailyGoal: p.dailyGoal, onboarded: true });
+    },
+    [applyLanguages, updateSettings],
+  );
+
+  /** After a successful purchase: unlock immediately, then let the server confirm. */
+  const markPremium = useCallback(async () => {
+    setIsPremium(true);
+    await kvSet('is_premium', '1');
+    try {
+      await api.billingSync();
+      await refreshUser();
+    } catch {
+      /* the RevenueCat webhook will update the server shortly */
+    }
+  }, [refreshUser]);
+
+  const deleteAccount = useCallback(async () => {
+    await api.deleteMe();
+    await disableDailyReminder().catch(() => {});
+    await setToken(null);
+    await wipeLocalData();
+    const d = defaults();
+    setSettings(d);
+    settingsRef.current = d;
+    setPack(null);
+    setUser(null);
+    setIsPremium(false);
+    setContentState('ready');
+    const u = await authenticate();
+    if (u) await applyUser(u);
+  }, [authenticate, applyUser]);
+
+  const retryContent = useCallback(async () => {
+    const s = settingsRef.current;
+    if (!s.learningLang) return;
+    setContentState('loading');
+    try {
+      setPack(await installPack(s.learningLang, s.uiLang));
+      setContentState('ready');
+    } catch {
+      setContentState((await countWords()) > 0 ? 'ready' : 'error');
+    }
+  }, []);
+
+  const value = useMemo<Ctx>(
+    () => ({
+      ready, settings, user, isPremium, contentState, installing, learningName, learningNative,
+      updateSettings, applyLanguages, finishOnboarding, refreshUser, retryContent, markPremium, deleteAccount,
+    }),
+    [ready, settings, user, isPremium, contentState, installing, learningName, learningNative, updateSettings, applyLanguages, finishOnboarding, refreshUser, retryContent, markPremium, deleteAccount],
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}

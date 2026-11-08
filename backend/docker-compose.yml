@@ -1,0 +1,24 @@
+# Local real-Postgres setup:  docker compose up -d db
+# Then in .env:  DATABASE_URL=postgres://lexi:lexi@localhost:5432/lexi   and   PGSSL=disable
+# Full stack (API + DB):     docker compose up --build
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: lexi
+      POSTGRES_PASSWORD: lexi
+      POSTGRES_DB: lexi
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+  api:
+    build: .
+    depends_on: [db]
+    ports: ["3000:3000"]
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgres://lexi:lexi@db:5432/lexi
+      PGSSL: disable
+      JWT_SECRET: dev-only-secret-dev-only-secret-dev-only
+      ADMIN_TOKEN: dev-admin-token-change-me
+volumes:
+  pgdata:

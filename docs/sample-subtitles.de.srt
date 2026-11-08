@@ -1,0 +1,48 @@
+1
+00:00:01,000 --> 00:00:04,500
+Das Haus ist groß, und die Familie ist glücklich.
+
+2
+00:00:05,000 --> 00:00:09,000
+Ich esse einen Apfel und trinke ein Glas Wasser.
+
+3
+00:00:10,000 --> 00:00:14,000
+Gestern ging ich mit einem Freund in die Stadt.
+
+4
+00:00:15,000 --> 00:00:19,500
+Wir haben viel Zeit und besuchen heute ein Museum.
+
+5
+00:00:20,000 --> 00:00:24,500
+Die Bücher liegen auf dem Tisch.
+Hast du das Wetter gesehen?
+
+6
+00:00:25,000 --> 00:00:29,500
+Die Reise war günstig, und die Erfahrung war wichtig.
+
+7
+00:00:30,000 --> 00:00:34,500
+Ich habe die Entscheidung nicht vergessen.
+
+8
+00:00:35,000 --> 00:00:39,500
+Wir lernen jeden Tag, um unser Deutsch zu verbessern.
+
+9
+00:00:40,000 --> 00:00:44,500
+Nachhaltig zu leben ist gut für die Umwelt und die Gesundheit.
+
+10
+00:00:45,000 --> 00:00:49,500
+Viele Möglichkeiten führen zum Erfolg.
+
+11
+00:00:50,000 --> 00:00:54,500
+Die Häuser in dieser Stadt sind alt, aber schön.
+
+12
+00:00:55,000 --> 00:00:59,500
+Das ist eine wichtige Voraussetzung für die Arbeit.
