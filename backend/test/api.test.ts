@@ -4,7 +4,11 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { createPgliteDb, migrate, type Db } from '../src/db/index.js';
-import { seedAll } from '../src/seed/seed-lib.js';
+import { loadWords, seedAll } from '../src/seed/seed-lib.js';
+
+// expected numbers come from the shipped word file, so adding words needs no test change
+const DE = loadWords('src/seed/data').byLang.get('de')!;
+const DE_LEVELS = DE.reduce<Record<string, number>>((acc, w) => ((acc[w.level] = (acc[w.level] ?? 0) + 1), acc), {});
 import { gunzipSync } from 'node:zlib';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -75,7 +79,7 @@ test('language list: primary language is never offered as a language to learn', 
   assert.ok(langs.some((l: any) => l.code === 'en' && l.uiSupported));
   const forEnglish = (await app.inject({ url: '/v1/packs?known=en' })).json();
   assert.deepEqual(forEnglish.packs.map((p: any) => p.language), ['de']);
-  assert.equal(forEnglish.packs[0].total, 530);
+  assert.equal(forEnglish.packs[0].total, DE.length);
   assert.equal(forEnglish.packs[0].complete, true);
   assert.ok(forEnglish.packs[0].sizeBytes > 1000);
   // a German speaker must not be offered German
@@ -88,8 +92,8 @@ test('language list: primary language is never offered as a language to learn', 
 test('language pack is one whole file with every level', async () => {
   const { res, pack } = await downloadPack('de', 'en');
   assert.equal(pack.language, 'de');
-  assert.equal(pack.words.length, 530);
-  assert.deepEqual(pack.levels, { A1: 172, A2: 176, B1: 129, B2: 52, C1: 1 });
+  assert.equal(pack.words.length, DE.length);
+  assert.deepEqual(pack.levels, DE_LEVELS);
   assert.equal(pack.words[0].lemma, 'Haus');
   assert.deepEqual(pack.words[0].sentences.map((s: any) => s.level), ['A1', 'A2', 'B1', 'B2', 'C2']);
   // conditional request

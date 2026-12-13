@@ -11,16 +11,19 @@ import { loadConfig } from '../src/config.js';
 import { validateDir } from '../scripts/content/validate.js';
 import { csvToForms, csvToWords, isFormsCsv, parseCsv } from '../scripts/content/import-csv.js';
 
-test('the shipped word files are valid and contain 530 words with 5 sentences each', () => {
+test('the shipped word files are valid: unique words, 5 unique sentences each', () => {
   const r = validateDir('src/seed/data');
   assert.deepEqual(r.errors, []);
   const de = loadWords('src/seed/data').byLang.get('de')!;
-  assert.equal(de.length, 530);
+  assert.ok(de.length >= 530);
   assert.ok(de.every((w) => w.s.length === 5 && w.tr.en));
-  assert.deepEqual(
-    de.map((w) => w.level).filter((l, i, a) => a.indexOf(l) === i),
-    ['A1', 'A2', 'B1', 'B2', 'C1'],
-  );
+  assert.deepEqual(de[0].s.map((s) => s[0]), ['A1', 'A2', 'B1', 'B2', 'C2']);
+  // every word only once (ignoring upper/lower case) and every example sentence only once
+  const lemmas = de.map((w) => w.lemma.toLowerCase());
+  assert.equal(new Set(lemmas).size, lemmas.length, 'duplicate word');
+  const sentences = de.flatMap((w) => w.s.map((s) => s[1]));
+  assert.equal(new Set(sentences).size, sentences.length, 'duplicate example sentence');
+  assert.deepEqual([...new Set(de.map((w) => w.level))].sort(), ['A1', 'A2', 'B1', 'B2', 'C1']);
 });
 
 test('validator catches broken content', () => {
