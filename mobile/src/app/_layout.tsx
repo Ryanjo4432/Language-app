@@ -26,6 +26,7 @@ function Navigator() {
       <Stack.Screen name="card-edit" options={{ presentation: 'modal' }} />
       <Stack.Screen name="nudge-apps" options={{ presentation: 'modal' }} />
       <Stack.Screen name="blocker" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="media" options={{ presentation: 'modal' }} />
       <Stack.Screen name="blocked" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
     </Stack>
   );

@@ -28,7 +28,7 @@ Open Claude Code in THIS folder (`Language apps`), not in `backend/` or `mobile/
 - Subtitle parsing is pure TS (`mobile/src/lib/srt.ts`, `subtitles.ts`) with tests.
 
 ## Working agreements with the user
-- Push every finished update to https://github.com/Ryanjo4432/Language-app.git (branch `main`). Commit messages end with the Co-Authored-By line.
+- Push every finished update to https://github.com/Ryanjo4432/Language-app.git (branch `main`). Commit as the user only: no `Co-Authored-By: Claude` line and no mention of Claude/AI in commit messages.
 - Do not take screenshots of the phone/desktop that can show personal files; ask the user for a screenshot of just the app instead.
 - Explain things simply; the user is new to Android tooling (CMake, adb, etc.).
 

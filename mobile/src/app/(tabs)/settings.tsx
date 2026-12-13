@@ -11,6 +11,7 @@ import {
   NUDGE_MINUTES, defaultWatchedPackages, ensureNotificationPermission, hasUsageAccess, nudgesSupported, openUsageAccessSettings, sendTestNudge,
 } from '../../lib/nudges';
 import { blockerSupported } from '../../lib/blocker';
+import { mediaSupported } from '../../lib/media-filter';
 import { NoRotUsage, WatchStatus } from '../../../modules/norot-usage';
 import { openPrivacyOptions } from '../../lib/ads';
 import { DAILY_GOALS, FALLBACK_UI_LANGUAGES, LEGAL, LEVELS } from '../../lib/config';
@@ -239,6 +240,9 @@ export default function Settings() {
             {blockerSupported ? (
               <View style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: theme.border }}>
                 <Link label={`🚫  ${t('block.title')}${settings.blockOn && settings.blockRules.length ? ` (${settings.blockRules.length})` : ''}`} onPress={() => router.push('/blocker')} />
+                {mediaSupported ? (
+                  <Link label={`🖼️  ${t('media.title')}${settings.mediaOn ? ` (${t('media.on')})` : ''}`} onPress={() => router.push('/media')} />
+                ) : null}
               </View>
             ) : null}
           </Section>

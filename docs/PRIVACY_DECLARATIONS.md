@@ -13,6 +13,7 @@ What the app really collects (keep this in sync with `backend/src/legal/pages.ts
 
 | Name of the foreground app (Android, optional "Focus" feature, needs "Usage access") | Device only - compared with the user's list, never stored or sent | Break reminder |
 | Web address shown in the browser / which screen of Instagram, YouTube, Facebook is open (Android, optional "Blocker", needs "Accessibility") | Device only - compared with the user's block list, never stored or sent | Blocking sites / Reels / Shorts the user chose |
+| DNS names looked up by the apps the user chose (Android, optional "Hide pictures & videos", local VPN) | Device only - compared with a fixed list of picture/video servers, never stored or sent | Hiding pictures and videos |
 
 Not collected: name, email, phone, contacts, location (beyond coarse IP location processed by AdMob), photos, microphone, health data. Notification reminders are local only.
 

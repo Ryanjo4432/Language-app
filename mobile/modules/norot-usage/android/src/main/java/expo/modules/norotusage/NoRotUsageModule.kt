@@ -31,6 +31,13 @@ class BlockRuleRecord : Record {
   @Field val exact: Boolean = false
 }
 
+class MediaOptions : Record {
+  @Field val packages: List<String> = emptyList()
+  @Field val hosts: List<String> = emptyList()
+}
+
+private const val VPN_REQUEST = 7311
+
 class NoRotUsageModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
@@ -124,6 +131,38 @@ class NoRotUsageModule : Module() {
     /** Saves the block list. Rules: host ("instagram.com"), path ("" = whole site, "/reels/" = everything under it), exact. */
     Function("setBlockRules") { on: Boolean, rules: List<BlockRuleRecord> ->
       BlockPrefs.write(context, on, rules.map { BlockRule(it.host, it.path, it.exact) })
+    }
+
+    // ---------------- media filter (local VPN, only DNS look-ups of the chosen apps) ----------------
+
+    /** true = NoRot is already allowed as a VPN. false = the system "Connection request" dialog was opened. */
+    Function("prepareMediaFilter") {
+      val ctx = context
+      val intent = android.net.VpnService.prepare(ctx) ?: return@Function true
+      val activity = appContext.currentActivity
+      if (activity != null) activity.startActivityForResult(intent, VPN_REQUEST)
+      else ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      false
+    }
+
+    Function("isMediaFilterAllowed") { MediaFilterService.allowed(context) }
+
+    /** Saves the apps + blocked server names and starts / restarts / stops the filter. */
+    Function("setMediaFilter") { on: Boolean, o: MediaOptions ->
+      val ctx = context
+      val cfg = MediaConfig(on, o.packages, o.hosts.map { it.trim().lowercase() }.filter { it.isNotEmpty() })
+      MediaPrefs.write(ctx, cfg)
+      android.util.Log.i("NoRotMedia", "set on=$on apps=${cfg.packages.size} names=${cfg.hosts.size} allowed=${MediaFilterService.allowed(ctx)}")
+      if (on && cfg.packages.isNotEmpty() && cfg.hosts.isNotEmpty() && MediaFilterService.allowed(ctx)) {
+        MediaFilterService.start(ctx)
+      } else {
+        MediaFilterService.stop(ctx)
+      }
+    }
+
+    /** { running, blocked } - blocked = how many picture/video look-ups were refused since the filter started */
+    Function("getMediaFilterStatus") {
+      mapOf("running" to MediaFilterService.running, "blocked" to MediaFilterService.blockedCount.get())
     }
 
     /** Shows the break notification right now so the user can see what it looks like. */

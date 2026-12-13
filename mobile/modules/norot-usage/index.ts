@@ -32,7 +32,17 @@ export interface NativeBlockRule {
   exact: boolean;
 }
 
+export interface MediaStatus {
+  running: boolean;
+  /** picture / video look-ups refused since the filter started */
+  blocked: number;
+}
+
 interface Native {
+  prepareMediaFilter(): boolean;
+  isMediaFilterAllowed(): boolean;
+  setMediaFilter(on: boolean, o: { packages: string[]; hosts: string[] }): void;
+  getMediaFilterStatus(): MediaStatus;
   getWatchStatus(): WatchStatus;
   isBlockerEnabled(): boolean;
   openAccessibilitySettings(): void;
@@ -63,4 +73,8 @@ export const NoRotUsage = {
   isBlockerEnabled: (): boolean => native?.isBlockerEnabled() ?? false,
   openAccessibilitySettings: (): void => native?.openAccessibilitySettings(),
   setBlockRules: (on: boolean, rules: NativeBlockRule[]): void => native?.setBlockRules(on, rules),
+  prepareMediaFilter: (): boolean => native?.prepareMediaFilter() ?? false,
+  isMediaFilterAllowed: (): boolean => native?.isMediaFilterAllowed() ?? false,
+  setMediaFilter: (on: boolean, o: { packages: string[]; hosts: string[] }): void => native?.setMediaFilter(on, o),
+  getMediaFilterStatus: (): MediaStatus => native?.getMediaFilterStatus() ?? { running: false, blocked: 0 },
 };

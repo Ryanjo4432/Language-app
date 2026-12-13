@@ -10,6 +10,7 @@ import { wipeCardImages } from './cards';
 import { Key, setStrings, translate } from './i18n';
 import { restoreProgressIfEmpty, syncLearned } from './learning';
 import { BlockRule, applyBlockRules } from './blocker';
+import { MEDIA_TARGETS, applyMediaFilter } from './media-filter';
 import { NUDGE_MINUTES, applyNudges, hasUsageAccess, nudgesSupported } from './nudges';
 import { initPurchases } from './purchases';
 import { disableDailyReminder, enableDailyReminder } from './reminders';
@@ -32,6 +33,10 @@ export interface Settings {
   /** Android: block the sites / Reels / Shorts in `blockRules` (needs the accessibility service) */
   blockOn: boolean;
   blockRules: BlockRule[];
+  /** Android: "Hide pictures & videos" for the services in `mediaApps` (ids from MEDIA_TARGETS), local VPN */
+  mediaOn: boolean;
+  mediaApps: string[];
+  mediaBrowsers: boolean;
 }
 
 type ContentState = 'loading' | 'ready' | 'error';
@@ -78,6 +83,9 @@ const defaults = (): Settings => ({
   nudgePackages: [],
   blockOn: false,
   blockRules: [],
+  mediaOn: false,
+  mediaApps: ['youtube'],
+  mediaBrowsers: true,
 });
 
 const AppContext = createContext<Ctx>(null as unknown as Ctx);
@@ -140,6 +148,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (p.nudgePackages !== undefined) writes.push(kvSet('nudge_packages', JSON.stringify(next.nudgePackages)));
     if (p.blockOn !== undefined) writes.push(kvSet('block_on', next.blockOn ? '1' : '0'));
     if (p.blockRules !== undefined) writes.push(kvSet('block_rules', JSON.stringify(next.blockRules)));
+    if (p.mediaOn !== undefined) writes.push(kvSet('media_on', next.mediaOn ? '1' : '0'));
+    if (p.mediaApps !== undefined) writes.push(kvSet('media_apps', JSON.stringify(next.mediaApps)));
+    if (p.mediaBrowsers !== undefined) writes.push(kvSet('media_browsers', next.mediaBrowsers ? '1' : '0'));
     await Promise.all(writes);
   }, []);
 
@@ -178,7 +189,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         kvGet('reminder_on'), kvGet('reminder_hour'), kvGet('is_premium'), getInstalledPack(),
         kvGet('nudge_on'), kvGet('nudge_minutes'), kvGet('nudge_packages'),
       ]);
-      const [bOn, bRules] = await Promise.all([kvGet('block_on'), kvGet('block_rules')]);
+      const [bOn, bRules, mOn, mApps, mBrowsers] = await Promise.all([
+        kvGet('block_on'), kvGet('block_rules'), kvGet('media_on'), kvGet('media_apps'), kvGet('media_browsers'),
+      ]);
+      let mediaApps = d.mediaApps;
+      try {
+        const parsed = mApps ? JSON.parse(mApps) : null;
+        if (Array.isArray(parsed)) mediaApps = parsed.filter((x): x is string => MEDIA_TARGETS.some((t) => t.id === x));
+      } catch {
+        /* broken value: keep the default */
+      }
       let blockRules: BlockRule[] = [];
       try {
         const parsed = bRules ? JSON.parse(bRules) : [];
@@ -210,6 +230,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         nudgePackages,
         blockOn: bOn === '1',
         blockRules,
+        mediaOn: mOn === '1',
+        mediaApps,
+        mediaBrowsers: mBrowsers ? mBrowsers === '1' : d.mediaBrowsers,
       };
       setSettings(s);
       settingsRef.current = s;
@@ -283,6 +306,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!ready) return;
     applyBlockRules(settings.blockOn, settings.blockRules);
   }, [ready, settings.blockOn, settings.blockRules]);
+
+  // ---- media filter (Android): the native side saves the config and starts / stops the local VPN
+  useEffect(() => {
+    if (!ready) return;
+    applyMediaFilter(settings.mediaOn, settings.mediaApps, settings.mediaBrowsers);
+  }, [ready, settings.mediaOn, settings.mediaApps, settings.mediaBrowsers]);
 
   const refreshUser = useCallback(async () => {
     lastRefresh.current = Date.now();
