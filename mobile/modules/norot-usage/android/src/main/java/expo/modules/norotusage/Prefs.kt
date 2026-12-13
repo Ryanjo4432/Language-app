@@ -47,6 +47,25 @@ object Prefs {
       .apply()
   }
 
+  /** Written by the service on every check, read by the Settings screen. */
+  fun writeStatus(context: Context, at: Long, usedMs: Long, watchedNow: Boolean) {
+    context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+      .putLong("statusAt", at)
+      .putLong("statusUsedMs", usedMs)
+      .putBoolean("statusWatched", watchedNow)
+      .apply()
+  }
+
+  fun readStatus(context: Context): Map<String, Any> {
+    val p = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    val at = p.getLong("statusAt", 0L)
+    return mapOf(
+      "running" to (p.getBoolean("enabled", false) && System.currentTimeMillis() - at < 60_000L),
+      "usedSeconds" to (p.getLong("statusUsedMs", 0L) / 1000L).toInt(),
+      "watchedNow" to p.getBoolean("statusWatched", false),
+    )
+  }
+
   fun setEnabled(context: Context, enabled: Boolean) {
     context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean("enabled", enabled).apply()
   }

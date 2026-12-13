@@ -25,6 +25,12 @@ class WatchOptions : Record {
   @Field val serviceChannelName: String = ""
 }
 
+class BlockRuleRecord : Record {
+  @Field val host: String = ""
+  @Field val path: String = ""
+  @Field val exact: Boolean = false
+}
+
 class NoRotUsageModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
@@ -94,6 +100,31 @@ class NoRotUsageModule : Module() {
     }
 
     Function("isWatching") { Prefs.read(context).enabled }
+
+    /** { running, usedSeconds, watchedNow } - running = the service checked in the last minute */
+    Function("getWatchStatus") { Prefs.readStatus(context) }
+
+    // ---------------- blocker (accessibility service) ----------------
+
+    /** Is NoRot's accessibility service switched on in the system settings? */
+    Function("isBlockerEnabled") { BlockerService.isEnabled(context) }
+
+    /** Opens the system Accessibility list (the user opens NoRot and switches it on). */
+    Function("openAccessibilitySettings") {
+      val ctx = context
+      val component = android.content.ComponentName(ctx, BlockerService::class.java).flattenToString()
+      val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // highlights our entry on many phones (ignored where unsupported)
+        .putExtra(":settings:fragment_args_key", component)
+        .putExtra(":settings:show_fragment_args", android.os.Bundle().apply { putString(":settings:fragment_args_key", component) })
+      ctx.startActivity(intent)
+    }
+
+    /** Saves the block list. Rules: host ("instagram.com"), path ("" = whole site, "/reels/" = everything under it), exact. */
+    Function("setBlockRules") { on: Boolean, rules: List<BlockRuleRecord> ->
+      BlockPrefs.write(context, on, rules.map { BlockRule(it.host, it.path, it.exact) })
+    }
 
     /** Shows the break notification right now so the user can see what it looks like. */
     Function("showTestNudge") { appName: String ->

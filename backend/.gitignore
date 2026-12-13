@@ -1,4 +1,5 @@
 node_modules
 dist
-data
+# only the local database folder (backend/data), not src/seed/data
+/data
 .env

@@ -84,3 +84,12 @@ The Focus feature uses `PACKAGE_USAGE_STATS`, a foreground service of type `spec
 - [ ] The permission is asked with a clear explanation first (done in the app: "Allow usage access"), never silently.
 - [ ] The app does not request `QUERY_ALL_PACKAGES` (it uses a launcher `<queries>` entry instead) - keep it that way.
 - [ ] iOS: not available (Apple's Screen Time API needs a special entitlement and a different design). The section is hidden on iOS; do not mention it in the iOS listing.
+
+## 10. Blocker (Android AccessibilityService) - extra review items
+
+Google Play is strict about the Accessibility API. Check the CURRENT policy before submitting:
+- [ ] Play Console -> App content -> **Accessibility API** declaration: describe the feature ("blocks websites and Reels/Shorts that the user chose, to reduce distraction") and upload the required demo video.
+- [ ] `isAccessibilityTool="false"` stays in `norot_accessibility.xml` (NoRot is not an accessibility tool).
+- [ ] **Prominent disclosure** before sending the user to Accessibility settings (done in the app: an explanation dialog that the user must accept).
+- [ ] Privacy Policy and Data safety form: web addresses / screens are checked on the device only, never stored or sent.
+- [ ] Android 13+ sideloaded installs need "Allow restricted settings" before Accessibility can be switched on (Play Store installs do not); the in-app hint explains this.

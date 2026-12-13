@@ -9,6 +9,7 @@ import { kvGet, kvSet, wipeLocalData } from './db';
 import { wipeCardImages } from './cards';
 import { Key, setStrings, translate } from './i18n';
 import { restoreProgressIfEmpty, syncLearned } from './learning';
+import { BlockRule, applyBlockRules } from './blocker';
 import { NUDGE_MINUTES, applyNudges, hasUsageAccess, nudgesSupported } from './nudges';
 import { initPurchases } from './purchases';
 import { disableDailyReminder, enableDailyReminder } from './reminders';
@@ -28,6 +29,9 @@ export interface Settings {
   nudgeOn: boolean;
   nudgeMinutes: number;
   nudgePackages: string[];
+  /** Android: block the sites / Reels / Shorts in `blockRules` (needs the accessibility service) */
+  blockOn: boolean;
+  blockRules: BlockRule[];
 }
 
 type ContentState = 'loading' | 'ready' | 'error';
@@ -72,6 +76,8 @@ const defaults = (): Settings => ({
   nudgeOn: false,
   nudgeMinutes: NUDGE_MINUTES.default,
   nudgePackages: [],
+  blockOn: false,
+  blockRules: [],
 });
 
 const AppContext = createContext<Ctx>(null as unknown as Ctx);
@@ -132,6 +138,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (p.nudgeOn !== undefined) writes.push(kvSet('nudge_on', next.nudgeOn ? '1' : '0'));
     if (p.nudgeMinutes !== undefined) writes.push(kvSet('nudge_minutes', String(next.nudgeMinutes)));
     if (p.nudgePackages !== undefined) writes.push(kvSet('nudge_packages', JSON.stringify(next.nudgePackages)));
+    if (p.blockOn !== undefined) writes.push(kvSet('block_on', next.blockOn ? '1' : '0'));
+    if (p.blockRules !== undefined) writes.push(kvSet('block_rules', JSON.stringify(next.blockRules)));
     await Promise.all(writes);
   }, []);
 
@@ -170,6 +178,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         kvGet('reminder_on'), kvGet('reminder_hour'), kvGet('is_premium'), getInstalledPack(),
         kvGet('nudge_on'), kvGet('nudge_minutes'), kvGet('nudge_packages'),
       ]);
+      const [bOn, bRules] = await Promise.all([kvGet('block_on'), kvGet('block_rules')]);
+      let blockRules: BlockRule[] = [];
+      try {
+        const parsed = bRules ? JSON.parse(bRules) : [];
+        if (Array.isArray(parsed)) {
+          blockRules = parsed
+            .filter((r) => r && typeof r.host === 'string' && typeof r.path === 'string')
+            .map((r) => ({ host: r.host, path: r.path, exact: !!r.exact }));
+        }
+      } catch {
+        /* broken value: empty list */
+      }
       let nudgePackages: string[] = [];
       try {
         const parsed = nPkgs ? JSON.parse(nPkgs) : [];
@@ -188,6 +208,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         nudgeOn: nOn === '1',
         nudgeMinutes: nMin ? Number(nMin) : d.nudgeMinutes,
         nudgePackages,
+        blockOn: bOn === '1',
+        blockRules,
       };
       setSettings(s);
       settingsRef.current = s;
@@ -245,6 +267,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     applyNudges({ on: settings.nudgeOn, minutes: settings.nudgeMinutes, packages: settings.nudgePackages });
   }, [ready, settings.nudgeOn, settings.nudgeMinutes, settings.nudgePackages, stringsVersion, persist]);
+
+  // Android may stop the background check (battery saver, app update): start it again whenever the app is opened
+  useEffect(() => {
+    if (!nudgesSupported) return;
+    const sub = AppState.addEventListener('change', (st) => {
+      const s = settingsRef.current;
+      if (st === 'active' && s.nudgeOn && hasUsageAccess()) applyNudges({ on: true, minutes: s.nudgeMinutes, packages: s.nudgePackages });
+    });
+    return () => sub.remove();
+  }, []);
+
+  // ---- blocker (Android): the accessibility service reads the list from the phone's settings storage
+  useEffect(() => {
+    if (!ready) return;
+    applyBlockRules(settings.blockOn, settings.blockRules);
+  }, [ready, settings.blockOn, settings.blockRules]);
 
   const refreshUser = useCallback(async () => {
     lastRefresh.current = Date.now();

@@ -11,11 +11,11 @@ import { loadConfig } from '../src/config.js';
 import { validateDir } from '../scripts/content/validate.js';
 import { csvToForms, csvToWords, isFormsCsv, parseCsv } from '../scripts/content/import-csv.js';
 
-test('the shipped word files are valid and contain 30 words with 5 sentences each', () => {
+test('the shipped word files are valid and contain 530 words with 5 sentences each', () => {
   const r = validateDir('src/seed/data');
   assert.deepEqual(r.errors, []);
   const de = loadWords('src/seed/data').byLang.get('de')!;
-  assert.equal(de.length, 30);
+  assert.equal(de.length, 530);
   assert.ok(de.every((w) => w.s.length === 5 && w.tr.en));
   assert.deepEqual(
     de.map((w) => w.level).filter((l, i, a) => a.indexOf(l) === i),

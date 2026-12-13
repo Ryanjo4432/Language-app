@@ -26,6 +26,7 @@ class WatchService : Service() {
   private var started = false
   private var currentPkg: String? = null
   private var lastTick = 0L
+  private var lastQuery = 0L
   private var usedMs = 0L // time in watched apps since the last break
   private var idleMs = 0L // time away from watched apps; two minutes away counts as a real break
 
@@ -70,13 +71,18 @@ class WatchService : Service() {
     if (!started) {
       started = true
       lastTick = System.currentTimeMillis()
-      readEvents(lastTick - SEED_MS, lastTick) // which app is open right now?
-      handler.postDelayed(ticker, TICK_MS)
+      lastQuery = lastTick
+      handler.post {
+        readEvents(lastTick - SEED_MS, lastTick) // which app is open right now?
+        Log.i(TAG, "watching started (${cfg.packages.size} apps, ${cfg.thresholdMinutes} min)")
+        handler.postDelayed(ticker, TICK_MS)
+      }
     }
     return START_STICKY
   }
 
   override fun onDestroy() {
+    Log.i(TAG, "watching stopped")
     handler.removeCallbacksAndMessages(null)
     thread.quitSafely()
     super.onDestroy()
@@ -105,7 +111,9 @@ class WatchService : Service() {
     val now = System.currentTimeMillis()
     val elapsed = (now - lastTick).coerceIn(0L, TICK_MS * 2)
     lastTick = now
-    readEvents(now - OVERLAP_MS, now)
+    // everything since the previous check (+ a small overlap: events are sometimes written a moment late)
+    readEvents(lastQuery - OVERLAP_MS, now)
+    lastQuery = now
 
     val screenOn = (getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
     val locked = (getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
@@ -122,8 +130,11 @@ class WatchService : Service() {
 
     if (watched && usedMs >= cfg.thresholdMinutes * 60_000L) {
       Notifier.postNudge(this, cfg, Notifier.appLabel(this, pkg!!))
+      Log.i(TAG, "break nudge shown")
       usedMs = 0L // next nudge after another full period
     }
+    // status for the Settings screen (no app names are kept)
+    Prefs.writeStatus(this, now, usedMs, watched)
   }
 
   companion object {

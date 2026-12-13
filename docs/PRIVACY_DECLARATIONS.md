@@ -12,6 +12,7 @@ What the app really collects (keep this in sync with `backend/src/legal/pages.ts
 | Advertising id, IP, device info, ad interactions | Google AdMob (free users only) | Ads |
 
 | Name of the foreground app (Android, optional "Focus" feature, needs "Usage access") | Device only - compared with the user's list, never stored or sent | Break reminder |
+| Web address shown in the browser / which screen of Instagram, YouTube, Facebook is open (Android, optional "Blocker", needs "Accessibility") | Device only - compared with the user's block list, never stored or sent | Blocking sites / Reels / Shorts the user chose |
 
 Not collected: name, email, phone, contacts, location (beyond coarse IP location processed by AdMob), photos, microphone, health data. Notification reminders are local only.
 

@@ -151,10 +151,13 @@ export async function seedAll(db: Db, dataDir = defaultDataDir): Promise<{ words
   return { words: total };
 }
 
-export async function seedIfEmpty(db: Db): Promise<void> {
+/** Seeds an empty database, and re-seeds when the word files changed since the last seed. */
+export async function seedIfEmpty(db: Db, dataDir = defaultDataDir): Promise<void> {
   const { rows } = await db.query<{ n: number }>('select count(*)::int as n from words');
-  if (rows[0]!.n === 0) {
-    const r = await seedAll(db);
+  const hash = createHash('sha1').update(loadWords(dataDir).raw).digest('hex').slice(0, 12);
+  const meta = await db.query<{ value: string }>(`select value from content_meta where key = 'version'`);
+  if (rows[0]!.n === 0 || meta.rows[0]?.value !== hash) {
+    const r = await seedAll(db, dataDir);
     console.log(`Seeded ${r.words} words`);
   }
 }

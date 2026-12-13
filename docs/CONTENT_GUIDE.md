@@ -8,7 +8,7 @@ backend/src/seed/data/                          backend/data/packs/de.en.<versio
 ```
 
 ## What is in the package today
-`backend/src/seed/data/de.words.json`: **30 German words** (A1 x14, A2 x8, B1 x5, B2 x2, C1 x1). Every word has:
+`backend/src/seed/data/de.words.json`: **530 German words** (A1 x172, A2 x176, B1 x129, B2 x52, C1 x1). Every word has:
 * the word, article (nouns), part of speech, CEFR level,
 * the **explanation in German**,
 * the **translation + explanation in English** (more explanation languages can be added the same way),

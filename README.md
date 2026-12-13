@@ -24,6 +24,7 @@ Language apps/
 11. Store requirements built in: privacy policy / terms / account-deletion / support pages, in-app account deletion, restore purchases, ad consent (Google UMP) + iOS App Tracking Transparency, privacy manifest settings.
 
 12. **Focus nudges (Android)**: *Settings -> Focus*. The user switches on "Warn me when I scroll too long", grants Android's **Usage access** (system screen) and the notification permission, picks the apps to watch (social / video apps are suggested) and the minutes (5-180, set by the user). A small foreground service (native Expo module `mobile/modules/norot-usage`, Kotlin) checks which app is in front every 15 s; after the chosen minutes in the chosen apps it shows a "time for a break" notification. A 2-minute break away from those apps resets the count. Nothing is stored or sent. iOS cannot do this (it needs Apple's Screen Time / FamilyControls entitlement), so the section is hidden there.
+13. **Blocker (Android)**: *Settings -> Blocker*. The user adds sites or single sections to block: quick picks (Instagram Reels, YouTube Shorts, Facebook Reels, TikTok, whole Instagram / YouTube / Facebook / X) or any address they paste, e.g. `https://www.instagram.com/reels/...` -> block only Reels, the rest of Instagram keeps working. It needs Android's **Accessibility** permission (asked with an explanation first). An Accessibility service (`BlockerService.kt` in the same native module) reads the address bar of common browsers and recognises the Reels / Shorts screens inside the Instagram / YouTube / Facebook apps; on a match it goes back (or home, for a fully blocked app) and shows a "Blocked by NoRot" screen with a "learn a few words instead" button. Matching happens on the phone only; nothing is stored or sent. Rules matching is pure TS in `mobile/src/lib/block-rules.ts` with tests.
 
 Language packs are served by `GET /v1/packs?known=<primary>` (list) and `GET /v1/packs/<language>?known=<primary>` (the single gzip file, with ETag). The backend builds each file once from the database and caches it in `backend/data/packs/` (`npm run packs:build` pre-builds them at deploy time). Adding a language = add its content, `npm run seed`, and it appears in the app's list automatically.
 
@@ -39,7 +40,7 @@ One dark design (near-black, violet glow, purple -> pink gradient hero cards, ro
 cd backend
 npm install
 cp .env.example .env        # already done once for you
-npm run dev                 # http://localhost:3000  (embedded Postgres, auto-migrated + seeded with the 30 German words)
+npm run dev                 # http://localhost:3000  (embedded Postgres, auto-migrated + seeded with the German words; re-seeds automatically when the word files change)
 npm test                    # 8 API tests
 ```
 Open http://localhost:3000/privacy to see the legal pages. For a *real* Postgres: `docker compose up -d db`, then set `DATABASE_URL=postgres://lexi:lexi@localhost:5432/lexi` and `PGSSL=disable` in `.env`.
@@ -70,7 +71,7 @@ Where: table **`users`**, column **`is_premium`** (boolean). It is documented in
 
 ## Adding content (more words / more languages)
 
-* **Content is prebuilt, no AI involved.** The course lives in plain JSON files in `backend/src/seed/data/` (`de.words.json` now has **30 words**, each with a German explanation, an English explanation and 5 sentences A1 -> C2 with translations). To add words: edit/add a JSON file, or import a spreadsheet (`npm run content:import`), then `npm run content:validate && npm run seed`. Full guide: `docs/CONTENT_GUIDE.md`.
+* **Content is prebuilt, no AI involved.** The course lives in plain JSON files in `backend/src/seed/data/` (`de.words.json` now has **530 words**, each with a German explanation, an English explanation and 5 sentences A1 -> C2 with translations). To add words: edit/add a JSON file, or import a spreadsheet (`npm run content:import`), then `npm run content:validate && npm run seed`. Full guide: `docs/CONTENT_GUIDE.md`.
 * New language to learn (e.g. Spanish): add it to `languages.json` with `"learnable": true`, generate `es.words.json`, and add a language picker in onboarding (`LEARNING_LANG` in `mobile/src/lib/config.ts` is the only hard-coded spot).
 * Sentences use the levels A1, A2, B1, B2, C2 by default (5 sentences spanning the full scale); the level of each sentence is just a column, so you can change this.
 
@@ -80,7 +81,7 @@ See `docs/STORE_RELEASE_CHECKLIST.md` (start there), `docs/MONETIZATION_SETUP.md
 
 ## Known limits of this v1
 
-* Only **30 German words** are included for now (enough to test 10 / 20 / 30 words per day; with fewer words left than the daily goal the app serves what is left). Add the rest of the vocabulary with the content guide.
+* **530 German words** are included for now (A1 172, A2 176, B1 129, B2 52, C1 1). Add the rest of the vocabulary with the content guide.
 * The interface is translated into 9 languages (served by the backend, see `backend/src/i18n`); the word *explanations* are English-only until translations are added to the word files. Arabic is not mirrored right-to-left yet.
 * The icon is a simple generated "N" mark (`mobile/assets/*`) - replace it with a designer's version before release.
 * Legal texts are well-structured **templates** that match what the app does; have a lawyer review them for your country and company before publishing.

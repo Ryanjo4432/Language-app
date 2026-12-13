@@ -1,0 +1,12 @@
+[
+  { "code": "de", "name": "German", "nativeName": "Deutsch", "learnable": true, "uiSupported": false },
+  { "code": "en", "name": "English", "nativeName": "English", "learnable": false, "uiSupported": true },
+  { "code": "es", "name": "Spanish", "nativeName": "Español", "learnable": false, "uiSupported": true },
+  { "code": "fr", "name": "French", "nativeName": "Français", "learnable": false, "uiSupported": true },
+  { "code": "pt", "name": "Portuguese", "nativeName": "Português", "learnable": false, "uiSupported": true },
+  { "code": "it", "name": "Italian", "nativeName": "Italiano", "learnable": false, "uiSupported": true },
+  { "code": "tr", "name": "Turkish", "nativeName": "Türkçe", "learnable": false, "uiSupported": true },
+  { "code": "ru", "name": "Russian", "nativeName": "Русский", "learnable": false, "uiSupported": true },
+  { "code": "ar", "name": "Arabic", "nativeName": "العربية", "learnable": false, "uiSupported": true },
+  { "code": "hi", "name": "Hindi", "nativeName": "हिन्दी", "learnable": false, "uiSupported": true }
+]

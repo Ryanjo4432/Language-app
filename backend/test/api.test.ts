@@ -75,7 +75,7 @@ test('language list: primary language is never offered as a language to learn', 
   assert.ok(langs.some((l: any) => l.code === 'en' && l.uiSupported));
   const forEnglish = (await app.inject({ url: '/v1/packs?known=en' })).json();
   assert.deepEqual(forEnglish.packs.map((p: any) => p.language), ['de']);
-  assert.equal(forEnglish.packs[0].total, 30);
+  assert.equal(forEnglish.packs[0].total, 530);
   assert.equal(forEnglish.packs[0].complete, true);
   assert.ok(forEnglish.packs[0].sizeBytes > 1000);
   // a German speaker must not be offered German
@@ -88,8 +88,8 @@ test('language list: primary language is never offered as a language to learn', 
 test('language pack is one whole file with every level', async () => {
   const { res, pack } = await downloadPack('de', 'en');
   assert.equal(pack.language, 'de');
-  assert.equal(pack.words.length, 30);
-  assert.deepEqual(pack.levels, { A1: 14, A2: 8, B1: 5, B2: 2, C1: 1 });
+  assert.equal(pack.words.length, 530);
+  assert.deepEqual(pack.levels, { A1: 172, A2: 176, B1: 129, B2: 52, C1: 1 });
   assert.equal(pack.words[0].lemma, 'Haus');
   assert.deepEqual(pack.words[0].sentences.map((s: any) => s.level), ['A1', 'A2', 'B1', 'B2', 'C2']);
   // conditional request

@@ -17,7 +17,26 @@ export interface WatchOptions {
   serviceChannelName: string;
 }
 
+export interface WatchStatus {
+  /** the background check ran within the last minute */
+  running: boolean;
+  /** seconds counted towards the next nudge */
+  usedSeconds: number;
+  /** a watched app was in front at the last check */
+  watchedNow: boolean;
+}
+
+export interface NativeBlockRule {
+  host: string;
+  path: string;
+  exact: boolean;
+}
+
 interface Native {
+  getWatchStatus(): WatchStatus;
+  isBlockerEnabled(): boolean;
+  openAccessibilitySettings(): void;
+  setBlockRules(on: boolean, rules: NativeBlockRule[]): void;
   hasUsageAccess(): boolean;
   openUsageAccessSettings(): void;
   getLaunchableApps(): Promise<LaunchableApp[]>;
@@ -40,4 +59,8 @@ export const NoRotUsage = {
   stopWatching: (): void => native?.stopWatching(),
   isWatching: (): boolean => native?.isWatching() ?? false,
   showTestNudge: (appName: string): void => native?.showTestNudge(appName),
+  getWatchStatus: (): WatchStatus => native?.getWatchStatus() ?? { running: false, usedSeconds: 0, watchedNow: false },
+  isBlockerEnabled: (): boolean => native?.isBlockerEnabled() ?? false,
+  openAccessibilitySettings: (): void => native?.openAccessibilitySettings(),
+  setBlockRules: (on: boolean, rules: NativeBlockRule[]): void => native?.setBlockRules(on, rules),
 };

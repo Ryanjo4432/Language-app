@@ -10,6 +10,8 @@ import { useApp } from '../../lib/app-context';
 import {
   NUDGE_MINUTES, defaultWatchedPackages, ensureNotificationPermission, hasUsageAccess, nudgesSupported, openUsageAccessSettings, sendTestNudge,
 } from '../../lib/nudges';
+import { blockerSupported } from '../../lib/blocker';
+import { NoRotUsage, WatchStatus } from '../../../modules/norot-usage';
 import { openPrivacyOptions } from '../../lib/ads';
 import { DAILY_GOALS, FALLBACK_UI_LANGUAGES, LEGAL, LEVELS } from '../../lib/config';
 
@@ -87,6 +89,22 @@ export default function Settings() {
       },
     ]);
   };
+
+  // live status of the background check (refreshed every few seconds while Settings is open)
+  const [status, setStatus] = useState<WatchStatus | null>(null);
+  useEffect(() => {
+    if (!nudgesSupported || !settings.nudgeOn) {
+      setStatus(null);
+      return;
+    }
+    const read = () => setStatus(NoRotUsage.getWatchStatus());
+    const first = setTimeout(read, 1500); // give a just-started service time for its first check
+    const timer = setInterval(read, 5000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [settings.nudgeOn]);
 
   const setMinutes = (m: number) =>
     updateSettings({ nudgeMinutes: Math.min(NUDGE_MINUTES.max, Math.max(NUDGE_MINUTES.min, Math.round(m))) });
@@ -195,6 +213,16 @@ export default function Settings() {
                     <Chip key={m} label={t('nudge.minutes', { n: m })} selected={settings.nudgeMinutes === m} onPress={() => setMinutes(m)} />
                   ))}
                 </View>
+                {status ? (
+                  <Row style={{ marginTop: 10 }}>
+                    <Ionicons name={status.running ? 'pulse' : 'pause-circle'} size={16} color={status.running ? theme.primary : theme.muted} />
+                    <T muted size={13} style={{ marginLeft: 6, flexShrink: 1 }}>
+                      {status.running
+                        ? t('nudge.statusRunning', { used: Math.floor(status.usedSeconds / 60), total: settings.nudgeMinutes })
+                        : t('nudge.statusStopped')}
+                    </T>
+                  </Row>
+                ) : null}
                 <Link label={t('nudge.apps', { n: settings.nudgePackages.length })} onPress={() => router.push('/nudge-apps')} />
                 <Button title={t('nudge.test')} variant="secondary" small onPress={() => void sendTestNudge(settings.nudgePackages)} />
                 <T muted size={12} style={{ marginTop: 10 }}>{t('nudge.batteryHint')}</T>
@@ -208,6 +236,11 @@ export default function Settings() {
               </Row>
               {!access ? <Button title={t('nudge.openSettings')} variant="ghost" small onPress={openUsageAccessSettings} /> : null}
             </Row>
+            {blockerSupported ? (
+              <View style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: theme.border }}>
+                <Link label={`🚫  ${t('block.title')}${settings.blockOn && settings.blockRules.length ? ` (${settings.blockRules.length})` : ''}`} onPress={() => router.push('/blocker')} />
+              </View>
+            ) : null}
           </Section>
         ) : null}
 
