@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { LEVELS, isMain, parseArgs } from './util.js';
 
 const ARTICLES = ['der', 'die', 'das'];
+/** Every word has exactly one example sentence per level, easy -> hard. */
+const SENTENCE_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 export interface Report {
   errors: string[];
@@ -66,16 +68,12 @@ export function validateDir(dir: string): Report {
           err(`tr.${ui} must be ["translation", "explanation"]`);
       }
 
-      if (!Array.isArray(w.s) || w.s.length !== 5) return err('exactly 5 example sentences are required');
-      let prev = -1;
+      if (!Array.isArray(w.s) || w.s.length !== SENTENCE_LEVELS.length) return err(`exactly ${SENTENCE_LEVELS.length} example sentences are required (levels ${SENTENCE_LEVELS.join(', ')})`);
       const stem = w.lemma.toLowerCase().slice(0, Math.max(3, Math.min(w.lemma.length - 2, 5)));
       let withWord = 0;
       w.s.forEach((s: any, i: number) => {
         if (!Array.isArray(s) || typeof s[1] !== 'string' || !s[1].trim()) return err(`sentence ${i + 1} is empty`);
-        const lv = LEVELS.indexOf(s[0]);
-        if (lv < 0) err(`sentence ${i + 1}: level "${s[0]}" invalid`);
-        if (lv < prev) warn(`sentence ${i + 1}: levels should go from easy to hard`);
-        prev = Math.max(prev, lv);
+        if (s[0] !== SENTENCE_LEVELS[i]) err(`sentence ${i + 1}: level must be ${SENTENCE_LEVELS[i]}, not "${s[0]}" (levels ${SENTENCE_LEVELS.join(', ')} in this order)`);
         for (const ui of uis) if (typeof s[2]?.[ui] !== 'string' || !s[2][ui].trim()) err(`sentence ${i + 1}: missing "${ui}" translation`);
         if (s[1].length > 220) warn(`sentence ${i + 1} is very long (${s[1].length} characters)`);
         if (s[1].toLowerCase().includes(stem)) withWord++;

@@ -6,6 +6,7 @@ import type { Db } from '../db/index.js';
 
 const defaultDataDir = join(dirname(fileURLToPath(import.meta.url)), 'data');
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+const SEED_CHUNK = 200; // words per statement when filling the database
 
 export interface SeedWord {
   lemma: string;
@@ -101,45 +102,60 @@ export async function seedAll(db: Db, dataDir = defaultDataDir): Promise<{ words
       );
     }
     for (const [lang, words] of byLang) {
-      for (const w of words) {
-        const { rows } = await t.query<{ id: number }>(
+      // a few statements per chunk of words instead of one statement per row
+      for (let at = 0; at < words.length; at += SEED_CHUNK) {
+        const chunk = words.slice(at, at + SEED_CHUNK);
+        const { rows } = await t.query<{ id: number; lemma: string; pos: string }>(
           `insert into words (language_code, lemma, article, pos, cefr_level, rank, definition)
-           values ($1,$2,$3,$4,$5,$6,$7)
+           select $1, * from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[])
            on conflict (language_code, lemma, pos) do update set
              article = excluded.article, cefr_level = excluded.cefr_level, rank = excluded.rank, definition = excluded.definition
-           returning id`,
-          [lang, w.lemma, w.article, w.pos, w.level, w.rank, w.definition],
+           returning id, lemma, pos`,
+          [lang, chunk.map((w) => w.lemma), chunk.map((w) => w.article), chunk.map((w) => w.pos), chunk.map((w) => w.level), chunk.map((w) => w.rank), chunk.map((w) => w.definition)],
         );
-        const wordId = rows[0]!.id;
-        for (const [ui, [translation, definition]] of Object.entries(w.tr)) {
-          await t.query(
-            `insert into word_translations (word_id, ui_lang, translation, definition) values ($1,$2,$3,$4)
-             on conflict (word_id, ui_lang) do update set translation = excluded.translation, definition = excluded.definition`,
-            [wordId, ui, translation, definition],
-          );
-        }
+        const idOf = new Map(rows.map((r) => [`${r.lemma}|${r.pos}`, r.id]));
+        const ids = chunk.map((w) => idOf.get(`${w.lemma}|${w.pos}`)!);
+
+        const tr = chunk.flatMap((w, i) => Object.entries(w.tr).map(([ui, [translation, definition]]) => ({ id: ids[i]!, ui, translation, definition })));
+        await t.query(
+          `insert into word_translations (word_id, ui_lang, translation, definition)
+           select * from unnest($1::int[], $2::text[], $3::text[], $4::text[])
+           on conflict (word_id, ui_lang) do update set translation = excluded.translation, definition = excluded.definition`,
+          [tr.map((x) => x.id), tr.map((x) => x.ui), tr.map((x) => x.translation), tr.map((x) => x.definition)],
+        );
+
         // inflected forms (the lemma itself is always a form)
-        const wordForms = [...new Set([w.lemma, ...(forms.get(lang)?.get(`${w.lemma}|${w.pos}`) ?? [])].map((x) => x.toLowerCase()))];
-        await t.query('delete from word_forms where word_id = $1', [wordId]);
-        await t.query('insert into word_forms (word_id, form) select $1, unnest($2::text[]) on conflict do nothing', [wordId, wordForms]);
-        let pos = 0;
-        for (const [level, text, translations] of w.s) {
-          pos += 1;
-          const s = await t.query<{ id: number }>(
-            `insert into sentences (word_id, position, cefr_level, text) values ($1,$2,$3,$4)
-             on conflict (word_id, position) do update set cefr_level = excluded.cefr_level, text = excluded.text
-             returning id`,
-            [wordId, pos, level, text],
-          );
-          for (const [ui, tx] of Object.entries(translations)) {
-            await t.query(
-              `insert into sentence_translations (sentence_id, ui_lang, text) values ($1,$2,$3)
-               on conflict (sentence_id, ui_lang) do update set text = excluded.text`,
-              [s.rows[0]!.id, ui, tx],
-            );
-          }
-        }
-        total += 1;
+        const wordForms = chunk.flatMap((w, i) =>
+          [...new Set([w.lemma, ...(forms.get(lang)?.get(`${w.lemma}|${w.pos}`) ?? [])].map((x) => x.toLowerCase()))].map((form) => ({ id: ids[i]!, form })),
+        );
+        await t.query('delete from word_forms where word_id = any($1::int[])', [ids]);
+        await t.query('insert into word_forms (word_id, form) select * from unnest($1::int[], $2::text[]) on conflict do nothing', [
+          wordForms.map((x) => x.id),
+          wordForms.map((x) => x.form),
+        ]);
+
+        const sent = chunk.flatMap((w, i) => w.s.map(([level, text, translations], k) => ({ id: ids[i]!, position: k + 1, level, text, translations })));
+        const stored = await t.query<{ id: number; word_id: number; position: number }>(
+          `insert into sentences (word_id, position, cefr_level, text)
+           select * from unnest($1::int[], $2::int[], $3::text[], $4::text[])
+           on conflict (word_id, position) do update set cefr_level = excluded.cefr_level, text = excluded.text
+           returning id, word_id, position`,
+          [sent.map((x) => x.id), sent.map((x) => x.position), sent.map((x) => x.level), sent.map((x) => x.text)],
+        );
+        const sentenceId = new Map(stored.rows.map((r) => [`${r.word_id}|${r.position}`, r.id]));
+        const st = sent.flatMap((x) => Object.entries(x.translations).map(([ui, text]) => ({ id: sentenceId.get(`${x.id}|${x.position}`)!, ui, text })));
+        await t.query(
+          `insert into sentence_translations (sentence_id, ui_lang, text)
+           select * from unnest($1::int[], $2::text[], $3::text[])
+           on conflict (sentence_id, ui_lang) do update set text = excluded.text`,
+          [st.map((x) => x.id), st.map((x) => x.ui), st.map((x) => x.text)],
+        );
+        // a word that has fewer sentences than before keeps no leftovers
+        await t.query(
+          `delete from sentences s using unnest($1::int[], $2::int[]) as n(word_id, total) where s.word_id = n.word_id and s.position > n.total`,
+          [ids, chunk.map((w) => w.s.length)],
+        );
+        total += chunk.length;
       }
     }
     await t.query(

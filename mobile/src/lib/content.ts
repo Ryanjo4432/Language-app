@@ -1,3 +1,4 @@
+import type { SQLiteBindValue, SQLiteDatabase } from 'expo-sqlite';
 import { api } from './api';
 import { LEVELS } from './config';
 import { getDb, kvGet, kvSet } from './db';
@@ -51,6 +52,21 @@ export async function getInstalledPack(): Promise<InstalledPack | null> {
   return raw ? (JSON.parse(raw) as InstalledPack) : null;
 }
 
+/** SQLite allows only so many `?` per statement (999 on older Android builds): stay below it. */
+const MAX_PARAMS = 900;
+
+/** Multi-row INSERT in chunks: `head` is "INSERT INTO t (a, b)", every row has the same number of values. */
+async function insertRows(db: SQLiteDatabase, head: string, rows: SQLiteBindValue[][]): Promise<void> {
+  if (!rows.length) return;
+  const cols = rows[0]!.length;
+  const perStatement = Math.max(1, Math.floor(MAX_PARAMS / cols));
+  const tuple = `(${new Array(cols).fill('?').join(',')})`;
+  for (let i = 0; i < rows.length; i += perStatement) {
+    const chunk = rows.slice(i, i + perStatement);
+    await db.runAsync(`${head} VALUES ${chunk.map(() => tuple).join(',')}`, chunk.flat());
+  }
+}
+
 /**
  * Downloads the language pack (ONE file with the whole course: all levels, all words, all example sentences) and swaps it
  * into the local database in one transaction. The old course stays usable if anything fails.
@@ -63,10 +79,11 @@ export async function installPack(language: string, known: string): Promise<Inst
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM words');
     await db.runAsync('DELETE FROM word_forms');
-    for (const w of pack.words) {
-      await db.runAsync(
-        `INSERT INTO words (id, level, level_idx, rank, lemma, article, pos, definition, translation, definition_ui, sentences)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+    // a few hundred multi-row statements instead of one call per word and per form
+    await insertRows(
+      db,
+      'INSERT INTO words (id, level, level_idx, rank, lemma, article, pos, definition, translation, definition_ui, sentences)',
+      pack.words.map((w) => [
         w.id,
         w.level,
         LEVELS.indexOf(w.level as (typeof LEVELS)[number]),
@@ -78,11 +95,13 @@ export async function installPack(language: string, known: string): Promise<Inst
         w.translation,
         w.definitionUi,
         JSON.stringify(w.sentences),
-      );
-      for (const form of new Set([w.lemma.toLowerCase(), ...(w.forms ?? [])])) {
-        await db.runAsync('INSERT OR IGNORE INTO word_forms (form, word_id) VALUES (?, ?)', form, w.id);
-      }
-    }
+      ]),
+    );
+    await insertRows(
+      db,
+      'INSERT OR IGNORE INTO word_forms (form, word_id)',
+      pack.words.flatMap((w) => [...new Set([w.lemma.toLowerCase(), ...(w.forms ?? [])])].map((form) => [form, w.id])),
+    );
     await db.runAsync('DELETE FROM session'); // today's list belonged to the previous pack
   });
   const info: InstalledPack = { language, known, version: pack.version, name: pack.name, nativeName: pack.nativeName };

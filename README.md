@@ -12,7 +12,7 @@ Language apps/
 ## What v1 does
 
 1. Onboarding: **(1) primary language** (defaults to the phone language) -> **(2) language to learn**, chosen from the language packs that exist on the server, never including the primary language -> **(3) level and 10 / 20 / 30 words per day** -> the app downloads the **language pack: one single file with the whole course** (all levels, all words, all example sentences). Languages can be changed later in Settings.
-2. Daily lesson: each new word with the German explanation, the explanation in the user's language, pronunciation (text-to-speech) and **5 example sentences ranked A1 → C2** (each with a translation).
+2. Daily lesson: each new word with the German explanation, the explanation in the user's language, pronunciation (text-to-speech) and **6 example sentences, one per level A1, A2, B1, B2, C1, C2** (each with a translation). Every word in an example can be tapped: its card opens with meaning and examples, those words can be tapped too (no depth limit), and Back returns to the lesson card.
 3. After the last word the words are added to the **week collection** (ISO week). Weeks can be reviewed and replayed any time.
 4. **Guess-the-word flashcards** for one week or for all learned words.
 5. **Watch with subtitles** (portrait: video edge-to-edge at the top; landscape: full screen with normal white subtitles; tapping a word opens a popup at the right corner and pauses, tapping the screen again closes it and plays): pick a video (and optionally its subtitle file - select both together) from the phone. The app checks the video: **built-in subtitle tracks are detected**, and when there are none (or only built-in ones, which cannot be tapped) it **recommends adding a subtitle file**. Supported text formats: **SRT, WebVTT, ASS/SSA, MicroDVD (.sub), SBV, TTML/DFXP and SAMI** (format detected from the content; UTF-8, UTF-16 and Latin-1 encodings). Every subtitle word is tappable (course words are purple); a tap pauses the video and opens the word card in a panel (below the video on phones, at the side on tablets/landscape). Forms like "Häuser" or "ging" map to their dictionary word via the pack's forms list. Includes a ±0.5 s subtitle sync control. Everything stays on the device.
@@ -72,9 +72,9 @@ Where: table **`users`**, column **`is_premium`** (boolean). It is documented in
 
 ## Adding content (more words / more languages)
 
-* **Content is prebuilt, no AI involved.** The course lives in plain JSON files in `backend/src/seed/data/` (`de.words.json` now has **530 words**, each with a German explanation, an English explanation and 5 sentences A1 -> C2 with translations). To add words: edit/add a JSON file, or import a spreadsheet (`npm run content:import`), then `npm run content:validate && npm run seed`. Full guide: `docs/CONTENT_GUIDE.md`.
+* **Content is prebuilt, no AI involved.** The course lives in plain JSON files in `backend/src/seed/data/` (`de.words.json` now has **4000 words**, each with a German explanation, an English explanation and 6 sentences A1 -> C2 with translations). To add words: edit/add a JSON file, or import a spreadsheet (`npm run content:import`), then `npm run content:validate && npm run seed`. Full guide: `docs/CONTENT_GUIDE.md`.
 * New language to learn (e.g. Spanish): add it to `languages.json` with `"learnable": true`, generate `es.words.json`, and add a language picker in onboarding (`LEARNING_LANG` in `mobile/src/lib/config.ts` is the only hard-coded spot).
-* Sentences use the levels A1, A2, B1, B2, C2 by default (5 sentences spanning the full scale); the level of each sentence is just a column, so you can change this.
+* Sentences use the levels A1, A2, B1, B2, C1, C2 (6 sentences, one per level); the level of each sentence is just a column, so you can change this.
 
 ## Deploying
 
@@ -82,7 +82,7 @@ See `docs/STORE_RELEASE_CHECKLIST.md` (start there), `docs/MONETIZATION_SETUP.md
 
 ## Known limits of this v1
 
-* **530 German words** are included for now (A1 172, A2 176, B1 129, B2 52, C1 1). Add the rest of the vocabulary with the content guide.
+* **4000 German words** are included (A1 582, A2 656, B1 1243, B2 877, C1 452, C2 190). More can be added with the content guide.
 * The interface is translated into 9 languages (served by the backend, see `backend/src/i18n`); the word *explanations* are English-only until translations are added to the word files. Arabic is not mirrored right-to-left yet.
 * The icon is a simple generated "N" mark (`mobile/assets/*`) - replace it with a designer's version before release.
 * Legal texts are well-structured **templates** that match what the app does; have a lawyer review them for your country and company before publishing.

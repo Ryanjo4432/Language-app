@@ -94,8 +94,9 @@ test('language pack is one whole file with every level', async () => {
   assert.equal(pack.language, 'de');
   assert.equal(pack.words.length, DE.length);
   assert.deepEqual(pack.levels, DE_LEVELS);
+  assert.deepEqual(Object.keys(pack.levels).sort(), ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']); // words on every level A1 ... C2
   assert.equal(pack.words[0].lemma, 'Haus');
-  assert.deepEqual(pack.words[0].sentences.map((s: any) => s.level), ['A1', 'A2', 'B1', 'B2', 'C2']);
+  assert.deepEqual(pack.words[0].sentences.map((s: any) => s.level), ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
   // conditional request
   const again = await app.inject({ url: '/v1/packs/de?known=en', headers: { 'if-none-match': res.headers.etag as string } });
   assert.equal(again.statusCode, 304);

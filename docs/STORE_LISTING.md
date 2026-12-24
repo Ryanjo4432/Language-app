@@ -10,7 +10,7 @@ Learn German vocabulary the easy way - a few words every day.
 
 **How it works**
 * Choose how many new words you want per day: 10, 20 or 30.
-* Every word comes with a clear explanation in German and in your own language, plus 5 example sentences from beginner (A1) to advanced (C2).
+* Every word comes with a clear explanation in German and in your own language, plus 6 example sentences, one for each level from beginner (A1) to advanced (C2).
 * Finished the day? Your words are saved to the week collection.
 * Replay any week whenever you like with the "guess the word" flashcard game.
 * Listen to the pronunciation of every word and sentence.
@@ -30,7 +30,7 @@ Education
 ## Screenshots to prepare (phone, portrait)
 1. Today screen ("10 new words waiting")
 2. A word card with explanations
-3. The five example sentences A1-C2
+3. The six example sentences A1-C2
 4. Weeks collection
 5. Flashcard game (correct answer in green)
 6. Premium screen

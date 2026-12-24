@@ -7,7 +7,7 @@ import type { Db } from './db/index.js';
 /**
  * A language pack is ONE file per (language to learn, language of the explanations):
  *   <packsDir>/de.en.<contentVersion>.json.gz
- * It contains every level (A1-C2), every word, its explanations and all 5 example sentences, so the app downloads it once
+ * It contains every level (A1-C2), every word, its explanations and all 6 example sentences (A1 ... C2), so the app downloads it once
  * and then works offline. Packs are built from the database on first request (or with `npm run packs:build`) and cached on disk.
  */
 export interface PackInfo {

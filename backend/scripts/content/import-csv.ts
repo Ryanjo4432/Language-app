@@ -6,7 +6,7 @@
 // Header (first row) - column order does not matter, only the names:
 //   lemma, article, pos, level, definition,
 //   translation_<ui>, explanation_<ui>            one pair per explanation language, e.g. translation_en, explanation_en
-//   s1_level, s1_text, s1_<ui> ... s5_level, s5_text, s5_<ui>     (5 example sentences)
+//   s1_level, s1_text, s1_<ui> ... s6_level, s6_text, s6_<ui>     (6 example sentences, levels A1, A2, B1, B2, C1, C2 in this order)
 // Inflected forms (for the subtitle feature) can be imported with a second CSV: columns lemma, pos, forms
 // where forms is separated by | (example: Haus,noun,Hauses|Häuser|Häusern)  ->  src/seed/data/<lang>.imported.forms.json
 // Excel: "Save as" -> "CSV UTF-8". Words keep the order of the rows (that is the learning order inside a level).
@@ -63,7 +63,7 @@ export function csvToWords(text: string): { lemma: string; article: string | nul
       level: get('level').toUpperCase(),
       definition: get('definition'),
       tr: Object.fromEntries(uis.map((u) => [u, [get(`translation_${u}`), get(`explanation_${u}`)] as [string, string]])),
-      s: [1, 2, 3, 4, 5].map((i) => [get(`s${i}_level`).toUpperCase(), get(`s${i}_text`), Object.fromEntries(uis.map((u) => [u, get(`s${i}_${u}`)]))] as [string, string, Record<string, string>]),
+      s: [1, 2, 3, 4, 5, 6].map((i) => [get(`s${i}_level`).toUpperCase(), get(`s${i}_text`), Object.fromEntries(uis.map((u) => [u, get(`s${i}_${u}`)]))] as [string, string, Record<string, string>]),
     };
   });
 }
