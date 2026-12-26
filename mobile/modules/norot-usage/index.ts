@@ -46,6 +46,7 @@ export interface NativeAudioStatus {
 
 interface Native {
   getAudioStatus(languageTag: string): Promise<NativeAudioStatus>;
+  speak(text: string, languageTag: string): Promise<NativeAudioStatus & { started: boolean }>;
   prepareMediaFilter(): boolean;
   isMediaFilterAllowed(): boolean;
   setMediaFilter(on: boolean, o: { packages: string[]; hosts: string[] }): void;
@@ -69,6 +70,8 @@ const native = requireOptionalNativeModule<Native>('NoRotUsage');
 export const usageSupported = native != null;
 
 export const NoRotUsage = {
+  /** null where the module does not exist (iOS) */
+  speak: (text: string, languageTag: string): Promise<(NativeAudioStatus & { started: boolean }) | null> => native?.speak(text, languageTag) ?? Promise.resolve(null),
   getAudioStatus: (languageTag: string): Promise<NativeAudioStatus | null> => native?.getAudioStatus(languageTag) ?? Promise.resolve(null),
   hasUsageAccess: (): boolean => native?.hasUsageAccess() ?? false,
   openUsageAccessSettings: (): void => native?.openUsageAccessSettings(),

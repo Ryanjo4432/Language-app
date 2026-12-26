@@ -1,5 +1,5 @@
 import { Alert, Linking, Platform } from 'react-native';
-import * as Speech from 'expo-speech';
+import type * as ExpoSpeech from 'expo-speech';
 import { NoRotUsage } from '../../modules/norot-usage';
 import { translate } from './i18n';
 
@@ -18,23 +18,15 @@ export const setSpeechLanguage = (code: string, displayName?: string) => {
   if (displayName) currentName = displayName;
 };
 
-const norm = (s: string) => s.replace('_', '-').toLowerCase();
-let voices: Speech.Voice[] | null = null;
-let warnedFor = '';
+// Android speaks through our own native module (Speaker.kt), which reconnects when the voice engine was stopped.
+// expo-speech is only part of the iOS app (see "autolinking" in package.json), so it must not be loaded on Android.
+const iosSpeech = () => require('expo-speech') as typeof ExpoSpeech;
 
-async function pickVoice(lang: string): Promise<Speech.Voice | null> {
-  try {
-    voices ??= await Speech.getAvailableVoicesAsync();
-  } catch {
-    return null;
-  }
-  const prefix = norm(lang).split('-')[0]!;
-  const matches = voices.filter((v) => norm(v.language).startsWith(prefix));
-  if (!matches.length) return null;
-  const exact = matches.filter((v) => norm(v.language) === norm(lang));
-  const pool = exact.length ? exact : matches;
-  // prefer higher quality voices when the platform reports it
-  return [...pool].sort((a, b) => Number(b.quality === 'Enhanced') - Number(a.quality === 'Enhanced'))[0]!;
+async function iosVoice(): Promise<ExpoSpeech.Voice | null> {
+  const lang = current.toLowerCase();
+  const matches = (await iosSpeech().getAvailableVoicesAsync()).filter((v) => v.language.toLowerCase().startsWith(lang.split('-')[0]!));
+  const score = (v: ExpoSpeech.Voice) => (v.language.toLowerCase() === lang ? 2 : 0) + (v.quality === 'Enhanced' ? 1 : 0);
+  return matches.sort((x, y) => score(y) - score(x))[0] ?? null;
 }
 
 export interface AudioStatus {
@@ -46,9 +38,8 @@ export interface AudioStatus {
 
 /** Can the phone read the language being learned aloud right now? (Settings -> Pronunciation) */
 export async function getAudioStatus(): Promise<AudioStatus> {
-  voices = null; // a voice may have been installed since the last look
-  const native = await NoRotUsage.getAudioStatus(current).catch(() => null);
-  return native ?? { voice: (await pickVoice(current)) ? 'installed' : 'missing', volume: null };
+  const status = await NoRotUsage.getAudioStatus(current);
+  return status ?? { voice: (await iosVoice()) ? 'installed' : 'missing', volume: null };
 }
 
 /** The phone's own text-to-speech screen, where voices are installed. */
@@ -57,24 +48,44 @@ export const openVoiceSettings = () => {
   else void Linking.openSettings();
 };
 
-function warnMissingVoice(lang: string) {
-  if (warnedFor === lang) return;
-  warnedFor = lang;
-  const buttons: { text: string; onPress?: () => void }[] = [{ text: translate('common.ok') }];
-  if (Platform.OS === 'android') {
-    buttons.unshift({ text: translate('tts.openSettings'), onPress: openVoiceSettings });
+/** Tells the user why nothing (or the wrong accent) is heard and opens the right settings screen. */
+function explain(status: AudioStatus & { started: boolean }): void {
+  const android = Platform.OS === 'android';
+  const ok = { text: translate('common.ok') };
+  const settings = { text: translate('tts.openSettings'), onPress: openVoiceSettings };
+  if (status.voice === 'missing' || status.voice === 'none') {
+    Alert.alert(translate('tts.missingTitle'), translate(android ? 'tts.missingAndroid' : 'tts.missingIos', { lang: currentName }), android ? [settings, ok] : [ok]);
+  } else if (status.volume === 0) {
+    Alert.alert(translate('audio.off'), translate('audio.muted'), [ok]);
+  } else if (!status.started) {
+    const why = status.voice === 'online' ? `${translate('audio.voiceOnline', { lang: currentName })}\n\n` : '';
+    Alert.alert(translate('audio.off'), why + translate(android ? 'audio.howAndroid' : 'audio.howIos'), [settings, ok]);
   }
-  Alert.alert(translate('tts.missingTitle'), translate(Platform.OS === 'android' ? 'tts.missingAndroid' : 'tts.missingIos', { lang: currentName }), buttons);
 }
 
-/** Reads `text` aloud in the language being learned. */
-export async function speakText(text: string): Promise<void> {
-  Speech.stop();
-  const voice = await pickVoice(current);
-  if (!voice) {
-    warnMissingVoice(current);
-    Speech.speak(text, { language: current, rate: 0.9 });
-    return;
+let explainedAuto = false;
+
+/**
+ * Reads `text` aloud in the language being learned. When that does not work, a popup says what to switch on: every time the
+ * user tapped a speaker button, but only once when the app speaks by itself (`auto`, after each flash card).
+ */
+export async function speakText(text: string, auto = false): Promise<void> {
+  let status: AudioStatus & { started: boolean };
+  try {
+    status = (await NoRotUsage.speak(text, current)) ?? (await speakIos(text));
+  } catch {
+    status = { started: false, voice: 'installed', volume: null };
   }
-  Speech.speak(text, { language: voice.language, voice: voice.identifier, rate: 0.9 });
+  const fine = status.started && status.volume !== 0 && (status.voice === 'installed' || status.voice === 'online');
+  if (fine || (auto && explainedAuto)) return;
+  if (auto) explainedAuto = true;
+  explain(status);
+}
+
+async function speakIos(text: string): Promise<AudioStatus & { started: boolean }> {
+  const speech = iosSpeech();
+  void speech.stop();
+  const voice = await iosVoice();
+  speech.speak(text, voice ? { language: voice.language, voice: voice.identifier, rate: 0.9 } : { language: current, rate: 0.9 });
+  return { started: true, voice: voice ? 'installed' : 'missing', volume: null };
 }

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { speak } from '../components/WordCard';
 import { Button, Card, Chip, GradientCard, IconButton, LevelBadge, Loading, ProgressBar, Row, Screen, T, theme } from '../components/ui';
 import { useApp } from '../lib/app-context';
 import { cardToWord, listCards } from '../lib/cards';
@@ -10,6 +9,7 @@ import { LEVELS } from '../lib/config';
 import { Word, displayWord } from '../lib/content';
 import { DeckCard, DeckType, buildDeck, shuffle } from '../lib/deck';
 import { getAllLearnedWords, getDistractors, getLearnedForms, getWeekWords } from '../lib/learning';
+import { speakText } from '../lib/speech';
 import { isoWeekKey, lastWeekKey, weekTitle } from '../lib/time';
 
 const NO_FORMS: ReadonlySet<string> = new Set();
@@ -202,7 +202,7 @@ export default function Play() {
     setPicked(w.id);
     if (w.id === current.id) setScore((s) => s + 1);
     else setMissed((m) => [...m, current]);
-    speak(sentence?.full ?? displayWord(current));
+    void speakText(sentence?.full ?? displayWord(current), true);
   };
 
   return (

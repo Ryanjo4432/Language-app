@@ -169,7 +169,13 @@ class NoRotUsageModule : Module() {
     // ---------------- pronunciation ----------------
 
     /** { voice: installed | online | missing | none, volume: 0-100 } for the language being learned, e.g. "de-DE" */
-    AsyncFunction("getAudioStatus") { languageTag: String, promise: Promise -> audioStatus(context, languageTag, promise) }
+    AsyncFunction("getAudioStatus") { languageTag: String, promise: Promise -> Speaker.status(context, languageTag, promise) }
+
+    /** Reads the text aloud: { started, voice, volume } */
+    AsyncFunction("speak") { text: String, languageTag: String, promise: Promise -> Speaker.speak(context, text, languageTag, promise) }
+
+    // the app was swiped away; the process can live on (Blocker), so free the voice engine. The next word connects again.
+    OnActivityDestroys { Speaker.release() }
 
     /** Shows the break notification right now so the user can see what it looks like. */
     Function("showTestNudge") { appName: String ->
