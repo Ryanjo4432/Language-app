@@ -1,15 +1,27 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Linking, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
-import { Button, Card, Row, Screen, T } from '../components/ui';
+import { Button, Card, Row, Screen, T, theme } from '../components/ui';
 import { useApp } from '../lib/app-context';
 import { LEGAL } from '../lib/config';
 import { PremiumOffer, buyPremium, getPremiumOffer, purchasesConfigured, restorePurchases } from '../lib/purchases';
 
+/** "1 Your account - 2 Payment" */
+function Step({ n, label, state }: { n: number; label: string; state: 'done' | 'now' | 'later' }) {
+  return (
+    <Row style={{ marginRight: 18, opacity: state === 'later' ? 0.5 : 1 }}>
+      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginRight: 8, backgroundColor: state === 'done' ? theme.goodBg : theme.tint }}>
+        <T size={13} weight="800" style={{ color: state === 'done' ? theme.good : theme.accent }}>{state === 'done' ? '✓' : n}</T>
+      </View>
+      <T size={14} weight="700">{label}</T>
+    </Row>
+  );
+}
+
+/** Premium in two steps: an account (e-mail + password), then the payment in the store's own secure window. */
 export default function Premium() {
   const router = useRouter();
-  const { isPremium, markPremium, t } = useApp();
+  const { isPremium, markPremium, user, t } = useApp();
   const [offer, setOffer] = useState<PremiumOffer | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -74,7 +86,17 @@ export default function Premium() {
           </Card>
         ) : (
           <View style={{ marginTop: 22 }}>
-            {loading ? null : offer ? (
+            <Row style={{ marginBottom: 14, flexWrap: 'wrap' }}>
+              <Step n={1} label={t('prem.step1')} state={user?.email ? 'done' : 'now'} />
+              <Step n={2} label={t('prem.step2')} state={user?.email ? 'now' : 'later'} />
+            </Row>
+            {user?.email ? <T muted size={14} style={{ marginBottom: 12, lineHeight: 20 }}>{t('prem.cardNote')}</T> : null}
+            {!user?.email ? (
+              <>
+                <Button title={t('prem.createAccount')} onPress={() => router.push({ pathname: '/account', params: { next: 'premium' } })} />
+                <Button title={t('acc.toLogin')} variant="ghost" onPress={() => router.push({ pathname: '/account', params: { next: 'premium', mode: 'login' } })} style={{ marginTop: 8 }} />
+              </>
+            ) : loading ? null : offer ? (
               <Button title={t('prem.unlock', { price: offer.price })} onPress={buy} loading={busy} />
             ) : (
               <Card>
@@ -92,9 +114,9 @@ export default function Premium() {
 
         <T muted size={12} style={{ textAlign: 'center', marginTop: 20 }}>
           {t('prem.legal')}{' '}
-          <T size={12} style={{ textDecorationLine: 'underline' }} onPress={() => WebBrowser.openBrowserAsync(LEGAL.terms)}>{t('set.terms')}</T>
+          <T size={12} style={{ textDecorationLine: 'underline' }} onPress={() => void Linking.openURL(LEGAL.terms)}>{t('set.terms')}</T>
           {' · '}
-          <T size={12} style={{ textDecorationLine: 'underline' }} onPress={() => WebBrowser.openBrowserAsync(LEGAL.privacy)}>{t('set.privacyPolicy')}</T>
+          <T size={12} style={{ textDecorationLine: 'underline' }} onPress={() => void Linking.openURL(LEGAL.privacy)}>{t('set.privacyPolicy')}</T>
         </T>
         <Button title={t('common.close')} variant="ghost" onPress={() => router.back()} style={{ marginTop: 10 }} />
       </ScrollView>

@@ -27,8 +27,6 @@ export const theme = {
   gradient: ['#C2610C', '#E0680F', '#EA4F1A'] as const,
   gradientSoft: ['rgba(217,119,6,0.42)', 'rgba(234,88,12,0.24)', 'rgba(220,38,38,0.14)'] as const,
 };
-export type Theme = typeof theme;
-export const useTheme = (): Theme => theme;
 
 export function Screen({ children, edges = ['top'], style }: { children: React.ReactNode; edges?: ('top' | 'bottom' | 'left' | 'right')[]; style?: StyleProp<ViewStyle> }) {
   return (
@@ -57,7 +55,7 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
   );
 }
 
-/** Hero card with the purple -> pink gradient. */
+/** Hero card with the amber -> orange gradient. */
 export function GradientCard({ children, style, soft }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; soft?: boolean }) {
   return (
     <LinearGradient

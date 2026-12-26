@@ -1,7 +1,6 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyJwt from '@fastify/jwt';
 import helmet from '@fastify/helmet';
-import cors from '@fastify/cors';
 import compress from '@fastify/compress';
 import rateLimit from '@fastify/rate-limit';
 import type { Config } from './config.js';
@@ -32,7 +31,8 @@ declare module 'fastify' {
 export async function buildApp(db: Db, config: Config, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: opts.logger ?? false,
-    trustProxy: true, // behind Railway / Render / Fly / nginx
+    // Believe only the proxies we really have: with `true` anybody could send a fake X-Forwarded-For and dodge the rate limits.
+    trustProxy: (_address, hop) => hop < config.trustProxy,
     bodyLimit: 256 * 1024,
   });
 
@@ -44,9 +44,9 @@ export async function buildApp(db: Db, config: Config, opts: { logger?: boolean 
     contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"] } },
   });
   await app.register(compress, { threshold: 1024 }); // content packs compress ~5x
-  await app.register(cors, { origin: false }); // native mobile app: no browser origins needed
+  // no CORS headers on purpose: only the mobile app talks to this API, websites must not
   await app.register(rateLimit, { max: 240, timeWindow: '1 minute' });
-  await app.register(fastifyJwt, { secret: config.jwtSecret });
+  await app.register(fastifyJwt, { secret: config.jwtSecret, sign: { algorithm: 'HS256' }, verify: { algorithms: ['HS256'] } });
 
   app.decorate('authenticate', async (req: FastifyRequest, reply: FastifyReply) => {
     try {

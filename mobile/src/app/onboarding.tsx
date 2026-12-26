@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Linking, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { KnownLanguagePicker, LearnLanguagePicker } from '../components/LanguagePickers';
 import { Button, Chip, Row, Screen, T, theme } from '../components/ui';
 import { useApp } from '../lib/app-context';
@@ -94,8 +93,8 @@ export default function Onboarding() {
 
             <T muted size={13} style={{ textAlign: 'center', marginTop: 22 }}>{t('onb.agree')}</T>
             <Row style={{ justifyContent: 'center', gap: 18, marginTop: 6 }}>
-              <T size={13} weight="700" style={{ color: theme.accent }} onPress={() => WebBrowser.openBrowserAsync(LEGAL.terms)}>{t('set.terms')}</T>
-              <T size={13} weight="700" style={{ color: theme.accent }} onPress={() => WebBrowser.openBrowserAsync(LEGAL.privacy)}>{t('set.privacyPolicy')}</T>
+              <T size={13} weight="700" style={{ color: theme.accent }} onPress={() => void Linking.openURL(LEGAL.terms)}>{t('set.terms')}</T>
+              <T size={13} weight="700" style={{ color: theme.accent }} onPress={() => void Linking.openURL(LEGAL.privacy)}>{t('set.privacyPolicy')}</T>
             </Row>
           </>
         ) : null}

@@ -56,7 +56,6 @@ const config: ExpoConfig = {
     'expo-sqlite',
     'expo-localization',
     'expo-secure-store',
-    'expo-web-browser',
     ['expo-screen-orientation', { initialOrientation: 'PORTRAIT' }],
     // pictures for the user's own cards: the system photo picker needs no permission; camera/microphone are not used
     ['expo-image-picker', { photosPermission: 'Choose a picture for your own cards.', cameraPermission: false, microphonePermission: false }],
@@ -66,9 +65,11 @@ const config: ExpoConfig = {
       {
         android: {
           usesCleartextTraffic: !isProd,
-          // R8 code shrinking removed a class that Google's ads library (WorkManager database) needs at start-up and the app
-          // crashed on launch. Off for now; turn it on again only together with tested keep rules.
-          enableMinifyInReleaseBuilds: false,
+          // R8 removes unused code and pictures (much smaller app). Google's ads library creates its Room / WorkManager database
+          // by name, which R8 cannot see: without the keep rule the app crashes at start-up.
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+          extraProguardRules: '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
         },
       },
     ],

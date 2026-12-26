@@ -120,6 +120,18 @@ export const api = {
     await setToken(r.token);
     return r.user;
   },
+  /** Gives the current (anonymous) account an e-mail + password. */
+  async register(email: string, password: string) {
+    const r = await request<{ token: string; user: ApiUser }>('/v1/auth/register', { method: 'POST', body: { email, password } });
+    await setToken(r.token);
+    return r.user;
+  },
+  /** The current token is sent along, so the server can move the progress of the anonymous account. */
+  async login(email: string, password: string) {
+    const r = await request<{ token: string; user: ApiUser }>('/v1/auth/login', { method: 'POST', body: { email, password } });
+    await setToken(r.token);
+    return r.user;
+  },
   me: () => request<{ user: ApiUser }>('/v1/me').then((r) => r.user),
   patchMe: (body: Partial<Pick<ApiUser, 'uiLang' | 'learningLang' | 'startLevel' | 'dailyGoal'>>) =>
     request<{ user: ApiUser }>('/v1/me', { method: 'PATCH', body }).then((r) => r.user),

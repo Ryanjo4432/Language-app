@@ -42,14 +42,15 @@ Fill the production values in `mobile/eas.json` first (API URL, AdMob ids, Reven
 - [ ] Description, keywords, promo text (see `STORE_LISTING.md`), category *Education*.
 - [ ] **Export compliance**: already declared (`ITSAppUsesNonExemptEncryption = false`).
 - [ ] **App Tracking Transparency** text is in the build (`NSUserTrackingUsageDescription`). In App Privacy answer "Yes, we track" for the advertising identifier.
-- [ ] Review notes: "No login needed - anonymous account. Premium can be tested with the sandbox account. Ads are shown after 10 new words for free users."
+- [ ] **Decide before review:** Premium asks for an account before the payment. Apple often rejects a required sign-up when the purchase is not tied to account features (5.1.1(v)). If it is rejected, let iPhone users skip step 1 in `mobile/src/app/premium.tsx`.
+- [ ] Review notes: "No login needed for learning - anonymous account. Premium can be tested with the sandbox account. Ads are shown after 10 new words for free users."
 - [ ] Submit with `npx eas-cli@latest submit --platform ios`, or upload the .ipa via Transporter. First review typically takes 1-3 days.
 - [ ] Built-in compliance: account deletion in app (Settings -> Delete account) satisfies guideline 5.1.1(v); Restore purchases button exists (3.1.1).
 
 ## 4. Google Play Console
 
 - [ ] Create app (free app; "contains ads" = **Yes**; "in-app purchases" = Yes).
-- [ ] **App content** section - complete all of: Privacy policy URL, **Ads** declaration, **App access** (no login required), **Content rating** (IARC questionnaire), **Target audience** (choose 13+ / 18+, *not* children - otherwise the Families policy applies and AdMob rules get much stricter), **Data safety** (answers in `PRIVACY_DECLARATIONS.md`, including the **account deletion URL** = `/delete-account`), **Advertising ID** declaration (Yes - used for advertising), News/Government/Financial/Health = No.
+- [ ] **App content** section - complete all of: Privacy policy URL, **Ads** declaration, **App access** (no login required for learning; give the reviewers a test login for Premium), **Content rating** (IARC questionnaire), **Target audience** (choose 13+ / 18+, *not* children - otherwise the Families policy applies and AdMob rules get much stricter), **Data safety** (answers in `PRIVACY_DECLARATIONS.md`, including the **account deletion URL** = `/delete-account`), **Advertising ID** declaration (Yes - used for advertising), News/Government/Financial/Health = No.
 - [ ] **Store listing**: title (30 chars), short description (80), full description (4000), app icon 512x512, feature graphic 1024x500, at least 2 phone screenshots.
 - [ ] **In-app product**: one-time product `premium_lifetime` (Monetize -> Products -> In-app products), set price, activate.
 - [ ] Upload the .aab (EAS submit or manual) to **Internal testing** first, add yourself as tester, test a purchase with a *license tester* account.

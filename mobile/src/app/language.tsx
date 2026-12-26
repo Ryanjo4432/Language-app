@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { KnownLanguagePicker, LearnLanguagePicker } from '../components/LanguagePickers';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button, IconButton, Row, Screen, T, theme } from '../components/ui';
 import { useApp } from '../lib/app-context';
 

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { PackSummary, api } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { FALLBACK_UI_LANGUAGES } from '../lib/config';

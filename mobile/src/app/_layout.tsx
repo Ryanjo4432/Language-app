@@ -22,6 +22,7 @@ function Navigator() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
       <Stack.Screen name="premium" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="account" options={{ presentation: 'modal' }} />
       <Stack.Screen name="language" options={{ presentation: 'modal' }} />
       <Stack.Screen name="card-edit" options={{ presentation: 'modal' }} />
       <Stack.Screen name="nudge-apps" options={{ presentation: 'modal' }} />

@@ -5,6 +5,7 @@ What the app really collects (keep this in sync with `backend/src/legal/pages.ts
 | Data | Where it goes | Why |
 |---|---|---|
 | Anonymous account id (random UUID) + login token | Our server; token in device Keychain/Keystore | Account, restore progress, premium |
+| E-mail address and salted password hash (only if the user creates a login) | Our server | Sign in, link Premium to the account |
 | Settings (explanation language, level, daily goal) | Our server + device | Personalisation |
 | Learned words + timestamps + week | Device + our server | Weeks, games, backup |
 | Purchase state, anonymous account id | RevenueCat, Apple/Google | Premium |
@@ -15,7 +16,7 @@ What the app really collects (keep this in sync with `backend/src/legal/pages.ts
 | Web address shown in the browser / which screen of Instagram, YouTube, Facebook is open (Android, optional "Blocker", needs "Accessibility") | Device only - compared with the user's block list, never stored or sent | Blocking sites / Reels / Shorts the user chose |
 | DNS names looked up by the apps the user chose (Android, optional "Hide pictures & videos", local VPN) | Device only - compared with a fixed list of picture/video servers, never stored or sent | Hiding pictures and videos |
 
-Not collected: name, email, phone, contacts, location (beyond coarse IP location processed by AdMob), photos, microphone, health data. Notification reminders are local only.
+Not collected: name, phone, payment card, contacts, location (beyond coarse IP location processed by AdMob), photos, microphone, health data. Notification reminders are local only.
 
 > Always re-read the question wording in the live forms. The answers below are the correct mapping for this app as shipped.
 
@@ -26,6 +27,7 @@ Data used to **track you** (advertising identifier, via AdMob + ATT):
 
 Data **linked to you** (we have an account id):
 * **Identifiers -> User ID**: App functionality.
+* **Contact Info -> Email Address** (optional login): App functionality.
 * **Purchases -> Purchase History**: App functionality.
 * **Usage Data -> Product Interaction** (learning progress): App functionality.
 
@@ -43,6 +45,7 @@ Data collected/shared (Console -> App content -> Data safety):
 | Category / type | Collected | Shared | Purpose | Optional? |
 |---|---|---|---|---|
 | Device or other IDs -> Device or other IDs (advertising id, account id) | Yes | Yes (AdMob, RevenueCat) | Advertising or marketing; App functionality | Ads: required for free version |
+| Personal info -> Email address (optional login) | Yes | No | Account management | Optional |
 | App activity -> App interactions (learned words) | Yes | No | App functionality | Required |
 | App info and performance -> Crash logs / Diagnostics | Yes (AdMob) | Yes | Analytics | Required |
 | Financial info -> Purchase history | Yes | Yes (RevenueCat) | App functionality | Optional |

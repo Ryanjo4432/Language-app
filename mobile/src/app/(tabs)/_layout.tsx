@@ -1,6 +1,6 @@
 import React from 'react';
 import { ColorValue, Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Tabs } from 'expo-router';
 import { theme } from '../../components/ui';
 import { useApp } from '../../lib/app-context';

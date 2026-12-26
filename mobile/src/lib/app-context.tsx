@@ -8,7 +8,7 @@ import { InstalledPack, countWords, getInstalledPack, installPack, packUpdateAva
 import { kvGet, kvSet, wipeLocalData } from './db';
 import { wipeCardImages } from './cards';
 import { Key, setStrings, translate } from './i18n';
-import { restoreProgressIfEmpty, syncLearned } from './learning';
+import { restoreProgressIfEmpty, shareProgressWithAccount, syncLearned } from './learning';
 import { BlockRule, applyBlockRules } from './blocker';
 import { MEDIA_TARGETS, applyMediaFilter } from './media-filter';
 import { NUDGE_MINUTES, applyNudges, hasUsageAccess, nudgesSupported } from './nudges';
@@ -62,6 +62,11 @@ interface Ctx {
   refreshUser: () => Promise<void>;
   retryContent: () => Promise<void>;
   markPremium: () => Promise<void>;
+  /** E-mail + password account. Both throw an ApiError when the server says no. */
+  signUp: (email: string, password: string) => Promise<ApiUser>;
+  signIn: (email: string, password: string) => Promise<ApiUser>;
+  /** Back to an anonymous account; the words learned on this phone stay on it. */
+  signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
 }
 
@@ -315,10 +320,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     lastRefresh.current = Date.now();
+    const asked = await getToken();
     try {
-      await applyUser(await api.me());
+      const u = await api.me();
+      if ((await getToken()) === asked) await applyUser(u); // not when the user signed in or out in the meantime
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
+      if (e instanceof ApiError && e.status === 401 && (await getToken()) === asked) {
         await setToken(null);
         const u = await authenticate();
         if (u) await applyUser(u);
@@ -403,6 +410,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [refreshUser]);
 
+  const signUp = useCallback<Ctx['signUp']>(
+    async (email, password) => {
+      if (!(await getToken())) await authenticate(); // first start was offline: there is no account to upgrade yet
+      const u = await api.register(email, password);
+      await applyUser(u);
+      return u;
+    },
+    [authenticate, applyUser],
+  );
+
+  const signIn = useCallback<Ctx['signIn']>(
+    async (email, password) => {
+      const u = await api.login(email, password);
+      await applyUser(u);
+      await shareProgressWithAccount();
+      return u;
+    },
+    [applyUser],
+  );
+
+  const signOut = useCallback(async () => {
+    await setToken(null);
+    await kvSet('is_premium', '0');
+    await kvSet('user', 'null');
+    setUser(null);
+    setIsPremium(false);
+    const u = await authenticate();
+    if (u) await applyUser(u);
+    await shareProgressWithAccount();
+  }, [authenticate, applyUser]);
+
   const deleteAccount = useCallback(async () => {
     await api.deleteMe();
     await disableDailyReminder().catch(() => {});
@@ -442,9 +480,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       t,
       previewLanguage: loadInterface,
       ready, settings, user, isPremium, contentState, installing, learningName, learningNative,
-      updateSettings, applyLanguages, finishOnboarding, refreshUser, retryContent, markPremium, deleteAccount,
+      updateSettings, applyLanguages, finishOnboarding, refreshUser, retryContent, markPremium, signUp, signIn, signOut, deleteAccount,
     }),
-    [t, loadInterface, ready, settings, user, isPremium, contentState, installing, learningName, learningNative, updateSettings, applyLanguages, finishOnboarding, refreshUser, retryContent, markPremium, deleteAccount],
+    [t, loadInterface, ready, settings, user, isPremium, contentState, installing, learningName, learningNative, updateSettings, applyLanguages, finishOnboarding, refreshUser, retryContent, markPremium, signUp, signIn, signOut, deleteAccount],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

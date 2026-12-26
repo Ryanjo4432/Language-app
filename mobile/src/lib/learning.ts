@@ -41,6 +41,13 @@ export async function getTodaySession(goal: number, startLevel: string): Promise
   return { words, index: 0, completed: false };
 }
 
+/** "Continue with more words": replaces today's finished list with the next unlearned words. Can be repeated without limit. */
+export async function startExtraSession(goal: number, startLevel: string): Promise<TodaySession> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM session WHERE day = ? AND completed = 1', todayKey()); // an unfinished list is kept
+  return getTodaySession(goal, startLevel);
+}
+
 export async function saveSessionIndex(index: number): Promise<void> {
   const db = await getDb();
   await db.runAsync('UPDATE session SET idx = ? WHERE day = ?', index, todayKey());
@@ -60,19 +67,43 @@ export async function completeSession(words: Word[]): Promise<void> {
   void syncLearned();
 }
 
-/** Best-effort backup of progress to the server. */
+/** Best-effort backup of progress to the server (500 words per request). */
 export async function syncLearned(): Promise<void> {
   try {
     const db = await getDb();
-    const rows = await db.getAllAsync<{ word_id: number; learned_at: string; week_key: string }>(
-      'SELECT word_id, learned_at, week_key FROM learned WHERE synced = 0 LIMIT 500',
-    );
-    if (!rows.length) return;
-    await api.pushLearned(rows.map((r) => ({ wordId: r.word_id, learnedAt: r.learned_at, weekKey: r.week_key })));
-    await db.runAsync(`UPDATE learned SET synced = 1 WHERE word_id IN (${rows.map(() => '?').join(',')})`, ...rows.map((r) => r.word_id));
+    for (;;) {
+      const rows = await db.getAllAsync<{ word_id: number; learned_at: string; week_key: string }>(
+        'SELECT word_id, learned_at, week_key FROM learned WHERE synced = 0 LIMIT 500',
+      );
+      if (!rows.length) return;
+      await api.pushLearned(rows.map((r) => ({ wordId: r.word_id, learnedAt: r.learned_at, weekKey: r.week_key })));
+      await db.runAsync(`UPDATE learned SET synced = 1 WHERE word_id IN (${rows.map(() => '?').join(',')})`, ...rows.map((r) => r.word_id));
+    }
   } catch {
     /* offline: will retry next time */
   }
+}
+
+async function pullProgress(): Promise<void> {
+  const items = await api.pullLearned();
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    for (const i of items) {
+      await db.runAsync('INSERT OR IGNORE INTO learned (word_id, learned_at, week_key, synced) VALUES (?,?,?,1)', i.wordId, i.learnedAt, i.weekKey);
+    }
+  });
+}
+
+/** After signing in or out: the phone and the account that is active now both get everything the other one has. */
+export async function shareProgressWithAccount(): Promise<void> {
+  try {
+    const db = await getDb();
+    await db.runAsync('UPDATE learned SET synced = 0');
+    await pullProgress();
+  } catch {
+    /* offline: the upload below is retried at the next start */
+  }
+  await syncLearned();
 }
 
 /** After a reinstall: bring the progress back from the server (only when the device has none). */
@@ -81,12 +112,7 @@ export async function restoreProgressIfEmpty(): Promise<void> {
     const db = await getDb();
     const n = (await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) as n FROM learned'))?.n ?? 0;
     if (n > 0) return;
-    const items = await api.pullLearned();
-    await db.withTransactionAsync(async () => {
-      for (const i of items) {
-        await db.runAsync('INSERT OR IGNORE INTO learned (word_id, learned_at, week_key, synced) VALUES (?,?,?,1)', i.wordId, i.learnedAt, i.weekKey);
-      }
-    });
+    await pullProgress();
   } catch {
     /* ignore */
   }
@@ -121,6 +147,21 @@ export async function getAllLearnedWords(): Promise<Word[]> {
   return rows.map(rowToWord);
 }
 
+/** word id -> all lower-case forms of that word ("haus", "häuser" ...), for every learned word. */
+export async function getLearnedForms(): Promise<Map<number, Set<string>>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ word_id: number; form: string }>(
+    'SELECT f.word_id, f.form FROM word_forms f WHERE f.word_id IN (SELECT word_id FROM learned)',
+  );
+  const out = new Map<number, Set<string>>();
+  for (const r of rows) {
+    const set = out.get(r.word_id);
+    if (set) set.add(r.form);
+    else out.set(r.word_id, new Set([r.form]));
+  }
+  return out;
+}
+
 export async function getDistractors(word: Word, count: number, exclude: number[]): Promise<Word[]> {
   const db = await getDb();
   const ex = [word.id, ...exclude];
@@ -139,14 +180,9 @@ export async function getDistractors(word: Word, count: number, exclude: number[
   return out;
 }
 
-export async function learnedTotal(): Promise<number> {
-  const db = await getDb();
-  // only words of the installed language pack (progress of other languages is kept but not counted)
-  return (await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) as n FROM learned l JOIN words w ON w.id = l.word_id'))?.n ?? 0;
-}
-
 export interface Stats {
   total: number;
+  today: number; // words learned today
   streak: number; // consecutive days with finished lessons (today may still be open)
   week: { label: string; done: boolean; today: boolean }[]; // Monday .. Sunday of the current week
 }
@@ -154,9 +190,9 @@ export interface Stats {
 export async function getStats(): Promise<Stats> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ learned_at: string }>('SELECT l.learned_at FROM learned l JOIN words w ON w.id = l.word_id');
-  const days = new Set(rows.map((r) => todayKey(new Date(r.learned_at))));
+  const dayOf = rows.map((r) => todayKey(new Date(r.learned_at)));
+  const days = new Set(dayOf);
   const now = new Date();
-  const dayMs = 86400000;
   const keyBack = (n: number) => todayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n));
   let streak = 0;
   for (let i = days.has(keyBack(0)) ? 0 : 1; days.has(keyBack(i)); i++) streak++;
@@ -166,8 +202,8 @@ export async function getStats(): Promise<Stats> {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - sinceMonday + i);
     return { label, done: days.has(todayKey(d)), today: i === sinceMonday };
   });
-  void dayMs;
-  return { total: rows.length, streak, week };
+  const today = keyBack(0);
+  return { total: rows.length, today: dayOf.filter((d) => d === today).length, streak, week };
 }
 
 export interface LevelStat {

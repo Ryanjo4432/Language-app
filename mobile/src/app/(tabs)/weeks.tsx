@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Button, Card, GradientCard, Row, Screen, T, theme } from '../../components/ui';
 import { useApp } from '../../lib/app-context';

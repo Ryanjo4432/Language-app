@@ -12,7 +12,6 @@ export const LEGAL = {
 };
 
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
-export type Level = (typeof LEVELS)[number];
 export const DAILY_GOALS = [10, 20, 30] as const;
 
 /** An interstitial ad is shown to free users after this many new words. */

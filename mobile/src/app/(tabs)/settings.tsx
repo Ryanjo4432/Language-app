@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Pressable, ScrollView, Switch, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Alert, AppState, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import * as Clipboard from 'expo-clipboard';
-import * as WebBrowser from 'expo-web-browser';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Button, Card, Chip, IconButton, Row, Screen, T, theme } from '../../components/ui';
 import { useApp } from '../../lib/app-context';
 import {
@@ -14,6 +13,7 @@ import { blockerSupported } from '../../lib/blocker';
 import { mediaSupported } from '../../lib/media-filter';
 import { NoRotUsage, WatchStatus } from '../../../modules/norot-usage';
 import { openPrivacyOptions } from '../../lib/ads';
+import { AudioStatus, getAudioStatus, openVoiceSettings, speakText } from '../../lib/speech';
 import { DAILY_GOALS, FALLBACK_UI_LANGUAGES, LEGAL, LEVELS } from '../../lib/config';
 
 const HOURS = [8, 12, 18, 20, 21];
@@ -38,10 +38,50 @@ function Link({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
+/** Is the voice for the learned language there and is the sound up? If not: where to switch it on. */
+function Pronunciation() {
+  const { learningName, learningNative, t } = useApp();
+  const [audio, setAudio] = useState<AudioStatus | null>(null);
+  const read = useCallback(() => void getAudioStatus().then(setAudio), []);
+  useFocusEffect(read);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && read()); // back from the phone's settings
+    return () => sub.remove();
+  }, [read]);
+  if (!audio) return null;
+
+  const voiceOk = audio.voice === 'installed' || audio.voice === 'online';
+  const muted = audio.volume === 0;
+  const line = (ok: boolean, text: string) => (
+    <Row style={{ marginTop: 8, alignItems: 'flex-start' }}>
+      <Ionicons name={ok ? 'checkmark-circle' : 'alert-circle'} size={20} color={ok ? theme.good : theme.bad} />
+      <T size={15} style={{ marginLeft: 8, flexShrink: 1 }}>{text}</T>
+    </Row>
+  );
+  return (
+    <Section title={t('audio.section')}>
+      <T weight="700">{voiceOk && !muted ? t('audio.on') : t('audio.off')}</T>
+      {line(voiceOk, t(audio.voice === 'installed' ? 'audio.voiceOn' : audio.voice === 'online' ? 'audio.voiceOnline' : 'audio.voiceOff', { lang: learningName }))}
+      {audio.volume !== null ? line(!muted, muted ? t('audio.muted') : t('audio.volume', { n: audio.volume })) : null}
+      {audio.voice !== 'installed' ? <T muted size={13} style={{ marginTop: 10, lineHeight: 19 }}>{t(Platform.OS === 'android' ? 'audio.howAndroid' : 'audio.howIos')}</T> : null}
+      <Row style={{ marginTop: 14, gap: 8, flexWrap: 'wrap' }}>
+        <Button
+          title={t('audio.test')} variant="secondary" small
+          onPress={() => {
+            void speakText(learningNative);
+            read();
+          }}
+        />
+        <Button title={t('tts.openSettings')} variant="ghost" small onPress={openVoiceSettings} />
+      </Row>
+    </Section>
+  );
+}
+
 export default function Settings() {
   const router = useRouter();
-  const { settings, updateSettings, user, isPremium, deleteAccount, learningName, learningNative, t } = useApp();
-  const open = (url: string) => WebBrowser.openBrowserAsync(url);
+  const { settings, updateSettings, user, isPremium, signOut, deleteAccount, learningName, learningNative, t } = useApp();
+  const open = (url: string) => void Linking.openURL(url);
 
   // ---- focus nudges (Android): needs "Usage access" (system screen) + the notification permission
   const [access, setAccess] = useState(hasUsageAccess());
@@ -132,6 +172,12 @@ export default function Settings() {
       },
     ]);
 
+  const confirmSignOut = () =>
+    Alert.alert(t('acc.signOut'), t('acc.signOutBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('acc.signOut'), onPress: () => void signOut() },
+    ]);
+
   const privacyChoices = async () => {
     const ok = await openPrivacyOptions();
     if (!ok) Alert.alert(t('set.adChoices'), t('set.noAdChoices'));
@@ -164,6 +210,8 @@ export default function Settings() {
             ))}
           </View>
         </Section>
+
+        <Pronunciation />
 
         <Section title={t('set.reminder')}>
           <Row style={{ justifyContent: 'space-between' }}>
@@ -254,6 +302,21 @@ export default function Settings() {
         </Section>
 
         <Section title={t('set.account')}>
+          {user?.email ? (
+            <View style={{ marginBottom: 14 }}>
+              <T muted size={13}>{t('acc.signedInAs')}</T>
+              <T weight="700" style={{ marginTop: 2 }}>{user.email}</T>
+              <Button title={t('acc.signOut')} variant="secondary" small onPress={confirmSignOut} style={{ marginTop: 10, alignSelf: 'flex-start' }} />
+            </View>
+          ) : (
+            <View style={{ marginBottom: 14 }}>
+              <T muted size={13} style={{ lineHeight: 19 }}>{t('acc.sub')}</T>
+              <Row style={{ marginTop: 10, gap: 8, flexWrap: 'wrap' }}>
+                <Button title={t('acc.signUp')} small onPress={() => router.push('/account')} />
+                <Button title={t('acc.login')} variant="secondary" small onPress={() => router.push({ pathname: '/account', params: { mode: 'login' } })} />
+              </Row>
+            </View>
+          )}
           <T muted size={13}>{t('set.accountId')}</T>
           <Pressable
             accessibilityRole="button"

@@ -1,12 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, ScrollViewInstance, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { WordCard } from '../components/WordCard';
 import { Button, GradientCard, IconButton, Loading, ProgressBar, Row, Screen, T, theme } from '../components/ui';
 import { useApp } from '../lib/app-context';
 import { afterWordFinished } from '../lib/ads';
-import { TodaySession, completeSession, getTodaySession, saveSessionIndex } from '../lib/learning';
+import { TodaySession, completeSession, getTodaySession, saveSessionIndex, startExtraSession } from '../lib/learning';
 import { isoWeekKey } from '../lib/time';
 
 export default function Learn() {
@@ -19,15 +19,29 @@ export default function Learn() {
   const scroller = useRef<ScrollViewInstance>(null);
   const counted = useRef(0); // how many words of today's list were already counted for the ad rule
 
-  useEffect(() => {
-    (async () => {
-      const s = await getTodaySession(settings.dailyGoal, settings.startLevel);
+  const show = useCallback(
+    (s: TodaySession) => {
       if (s.completed || !s.words.length) return router.replace('/(tabs)');
       setSession(s);
       counted.current = s.index;
       setIndex(Math.min(s.index, s.words.length - 1));
-    })();
-  }, [router, settings.dailyGoal, settings.startLevel]);
+      setFinished(false);
+    },
+    [router],
+  );
+
+  useEffect(() => {
+    void getTodaySession(settings.dailyGoal, settings.startLevel).then(show);
+  }, [show, settings.dailyGoal, settings.startLevel]);
+
+  const more = async () => {
+    setBusy(true);
+    try {
+      show(await startExtraSession(settings.dailyGoal, settings.startLevel));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (!session) return <Screen><Loading /></Screen>;
   const words = session.words;
@@ -43,7 +57,8 @@ export default function Learn() {
               {t('learn.added', { n: words.length })}
             </T>
           </GradientCard>
-          <Button title={t('learn.playNow')} style={{ marginTop: 22 }} onPress={() => router.replace({ pathname: '/play', params: { week: isoWeekKey() } })} />
+          <Button title={t('learn.more', { n: settings.dailyGoal })} style={{ marginTop: 22 }} onPress={more} loading={busy} />
+          <Button title={t('learn.playNow')} variant="secondary" style={{ marginTop: 10 }} onPress={() => router.replace({ pathname: '/play', params: { week: isoWeekKey() } })} />
           <Button title={t('learn.home')} variant="secondary" style={{ marginTop: 10 }} onPress={() => router.replace('/(tabs)')} />
         </View>
       </Screen>

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -164,6 +165,11 @@ class NoRotUsageModule : Module() {
     Function("getMediaFilterStatus") {
       mapOf("running" to MediaFilterService.running, "blocked" to MediaFilterService.blockedCount.get())
     }
+
+    // ---------------- pronunciation ----------------
+
+    /** { voice: installed | online | missing | none, volume: 0-100 } for the language being learned, e.g. "de-DE" */
+    AsyncFunction("getAudioStatus") { languageTag: String, promise: Promise -> audioStatus(context, languageTag, promise) }
 
     /** Shows the break notification right now so the user can see what it looks like. */
     Function("showTestNudge") { appName: String ->

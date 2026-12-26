@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { IconButton, Loading, Row, Screen, T, theme } from '../components/ui';
 import { useApp } from '../lib/app-context';
 import { DISTRACTING_PACKAGES, installedApps } from '../lib/nudges';

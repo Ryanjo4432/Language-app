@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { WordCard } from '../../components/WordCard';
 import { Button, Card, IconButton, LevelBadge, Row, Screen, T, theme } from '../../components/ui';

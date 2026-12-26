@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Card, IconButton, Row, Screen, T, theme } from '../components/ui';
 import { useApp } from '../lib/app-context';
 import { MEDIA_TARGETS, getMediaStatus, isMediaFilterAllowed, prepareMediaFilter } from '../lib/media-filter';

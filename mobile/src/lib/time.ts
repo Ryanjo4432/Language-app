@@ -17,6 +17,11 @@ export function isoWeekKey(d = new Date()): string {
   return `${t.getUTCFullYear()}-W${pad(week)}`;
 }
 
+/** The ISO week before the current one. */
+export function lastWeekKey(d = new Date()): string {
+  return isoWeekKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 7));
+}
+
 export function weekRange(key: string): { start: Date; end: Date } {
   const [y, w] = key.split('-W').map(Number) as [number, number];
   const jan4 = new Date(Date.UTC(y, 0, 4));

@@ -38,7 +38,14 @@ export interface MediaStatus {
   blocked: number;
 }
 
+export interface NativeAudioStatus {
+  voice: 'installed' | 'online' | 'missing' | 'none';
+  /** media volume, 0-100 */
+  volume: number;
+}
+
 interface Native {
+  getAudioStatus(languageTag: string): Promise<NativeAudioStatus>;
   prepareMediaFilter(): boolean;
   isMediaFilterAllowed(): boolean;
   setMediaFilter(on: boolean, o: { packages: string[]; hosts: string[] }): void;
@@ -62,6 +69,7 @@ const native = requireOptionalNativeModule<Native>('NoRotUsage');
 export const usageSupported = native != null;
 
 export const NoRotUsage = {
+  getAudioStatus: (languageTag: string): Promise<NativeAudioStatus | null> => native?.getAudioStatus(languageTag) ?? Promise.resolve(null),
   hasUsageAccess: (): boolean => native?.hasUsageAccess() ?? false,
   openUsageAccessSettings: (): void => native?.openUsageAccessSettings(),
   getLaunchableApps: (): Promise<LaunchableApp[]> => native?.getLaunchableApps() ?? Promise.resolve([]),

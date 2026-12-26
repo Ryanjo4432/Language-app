@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Button, Card, GradientCard, Loading, ProgressBar, Row, Screen, T, theme } from '../../components/ui';
 import { useApp } from '../../lib/app-context';
-import { LevelProgress, Stats, TodaySession, getLevelProgress, getStats, getTodaySession } from '../../lib/learning';
+import { LevelProgress, Stats, TodaySession, getLevelProgress, getStats, getTodaySession, startExtraSession } from '../../lib/learning';
 import { isoWeekKey } from '../../lib/time';
 
 function Tile({ icon, title, sub, onPress }: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; sub: string; onPress: () => void }) {
@@ -95,6 +95,11 @@ export default function Home() {
     }, [load]),
   );
 
+  const learnMore = async () => {
+    await startExtraSession(settings.dailyGoal, settings.startLevel);
+    router.push('/learn');
+  };
+
   const onRefresh = async () => {
     setRefreshing(true);
     await refreshUser(); // also picks up a manual premium change
@@ -163,8 +168,9 @@ export default function Home() {
             <>
               <Ionicons name="checkmark-circle" size={40} color="#fff" />
               <T size={26} weight="800" style={{ marginTop: 8 }}>{t('home.doneTitle')}</T>
-              <T size={15} style={{ marginTop: 6, color: white }}>{t('home.doneBody', { n })}</T>
-              <Button title={t('home.playWeek')} variant="light" style={{ marginTop: 18 }} onPress={() => router.push({ pathname: '/play', params: { week: isoWeekKey() } })} />
+              <T size={15} style={{ marginTop: 6, color: white }}>{t('home.doneBody', { n: stats?.today ?? n })}</T>
+              <Button title={t('learn.more', { n: settings.dailyGoal })} variant="light" style={{ marginTop: 18 }} onPress={learnMore} />
+              <Button title={t('home.playWeek')} variant="light" style={{ marginTop: 10 }} onPress={() => router.push({ pathname: '/play', params: { week: isoWeekKey() } })} />
             </>
           ) : (
             <>

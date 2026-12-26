@@ -67,11 +67,6 @@ export async function kvSet(key: string, value: string): Promise<void> {
   await db.runAsync('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
 }
 
-export async function kvDelete(key: string): Promise<void> {
-  const db = await getDb();
-  await db.runAsync('DELETE FROM kv WHERE key = ?', key);
-}
-
 /** Wipes everything stored on the device (used by "Delete account"). */
 export async function wipeLocalData(): Promise<void> {
   const db = await getDb();

@@ -36,7 +36,7 @@ Education
 6. Premium screen
 
 ## Review notes (Apple) / Testing instructions
-No login is required: an anonymous account is created automatically. Free users see an interstitial ad after every 10 new words; Premium (one-time in-app purchase) removes ads.
+No login is required for learning: an anonymous account is created automatically. Buying Premium asks for an e-mail + password account first. Free users see an interstitial ad after every 10 new words; Premium (one-time in-app purchase) removes ads.
 
 ## What's new (v1.0.0)
 First release: daily German vocabulary, weekly collections and flashcard games.

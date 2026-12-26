@@ -21,8 +21,6 @@ let interstitial: any = null;
 let loaded = false;
 let nonPersonalized = false;
 
-export const adsAvailable = () => !!Ads;
-
 function unitId(): string {
   // Never request real ads while developing (invalid-traffic risk -> AdMob account ban)
   if (__DEV__ || !REAL_UNIT) return Ads.TestIds.INTERSTITIAL;
